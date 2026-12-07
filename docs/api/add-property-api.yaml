@@ -1,0 +1,338 @@
+openapi: 3.0.3
+info:
+  title: AI Loan Origination — Property API
+  description: |
+    Manages real estate properties submitted as collateral in loan applications.
+    Sellers register properties; each property is validated against configured
+    types, usage values, and business rules before being persisted.
+  version: 1.0.0
+
+servers:
+  - url: /api/v1
+
+tags:
+  - name: Properties
+    description: Real estate property management
+
+paths:
+  /properties:
+    post:
+      tags: [Properties]
+      summary: Add a real estate property
+      description: |
+        Registers a new property for a seller. All required fields must be
+        present and valid. A seller may hold multiple properties.
+      operationId: addProperty
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddPropertyRequest'
+            examples:
+              valid_single_family:
+                summary: Valid single-family primary residence
+                value:
+                  sellerId: "seller-001"
+                  address:
+                    street: "123 Maple Street"
+                    city: "Springfield"
+                    state: "IL"
+                    zip: "62701"
+                    country: "US"
+                  propertyType: "SINGLE_FAMILY"
+                  usage: "PRIMARY_RESIDENCE"
+                  yearBuilt: 1998
+                  askingPrice: "450000.00"
+                  ownershipStatus: "FREE_AND_CLEAR"
+                  bedrooms: 3
+                  bathrooms: 2
+                  squareFootage: "1850.00"
+                  description: "Well-maintained ranch on a quiet street."
+      responses:
+        "201":
+          description: Property created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyResponse'
+        "400":
+          description: Validation failure — missing field, invalid enum, non-positive price, or future year
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                missing_asking_price:
+                  summary: Required field missing
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "askingPrice"
+                        message: "must not be null"
+                invalid_property_type:
+                  summary: Unsupported property type
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "propertyType"
+                        message: "must be one of SINGLE_FAMILY, CONDO, MULTI_FAMILY, COMMERCIAL"
+                zero_asking_price:
+                  summary: Non-positive asking price
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "askingPrice"
+                        message: "must be greater than 0"
+                future_year_built:
+                  summary: Year built in the future
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "yearBuilt"
+                        message: "must not be in the future"
+
+  /properties/{propertyId}:
+    get:
+      tags: [Properties]
+      summary: Get a property by ID
+      operationId: getProperty
+      parameters:
+        - name: propertyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Property found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyResponse'
+        "404":
+          description: Property not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /sellers/{sellerId}/properties:
+    get:
+      tags: [Properties]
+      summary: List all properties for a seller
+      description: A seller may hold multiple properties; this returns all of them.
+      operationId: listSellerProperties
+      parameters:
+        - name: sellerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of properties (may be empty)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PropertyResponse'
+
+components:
+  schemas:
+
+    AddPropertyRequest:
+      type: object
+      required:
+        - sellerId
+        - address
+        - propertyType
+        - usage
+        - yearBuilt
+        - askingPrice
+        - ownershipStatus
+        - bedrooms
+        - bathrooms
+        - squareFootage
+        - description
+      properties:
+        sellerId:
+          type: string
+          description: Identifier of the seller submitting the property
+          example: "seller-001"
+        address:
+          $ref: '#/components/schemas/Address'
+        propertyType:
+          $ref: '#/components/schemas/PropertyType'
+        usage:
+          $ref: '#/components/schemas/PropertyUsage'
+        yearBuilt:
+          type: integer
+          description: |
+            Year the property was built. Must not be in the future
+            (i.e., must be <= current year).
+          example: 1998
+        askingPrice:
+          type: string
+          format: decimal
+          description: |
+            Asking price in USD. String-encoded to preserve BigDecimal precision.
+            Must be a positive value (> 0.00). No upper bound.
+          example: "450000.00"
+        ownershipStatus:
+          $ref: '#/components/schemas/OwnershipStatus'
+        bedrooms:
+          type: integer
+          minimum: 0
+          example: 3
+        bathrooms:
+          type: integer
+          minimum: 0
+          example: 2
+        squareFootage:
+          type: string
+          format: decimal
+          description: Total square footage. String-encoded to preserve BigDecimal precision.
+          example: "1850.00"
+        description:
+          type: string
+          minLength: 1
+          example: "Well-maintained ranch on a quiet street."
+
+    Address:
+      type: object
+      required: [street, city, state, zip, country]
+      properties:
+        street:
+          type: string
+          minLength: 1
+          example: "123 Maple Street"
+        city:
+          type: string
+          minLength: 1
+          example: "Springfield"
+        state:
+          type: string
+          minLength: 1
+          example: "IL"
+        zip:
+          type: string
+          minLength: 1
+          example: "62701"
+        country:
+          type: string
+          minLength: 1
+          example: "US"
+
+    PropertyType:
+      type: string
+      description: |
+        Configured property types. Any value outside this enum is rejected.
+        (Houseboat is intentionally excluded.)
+      enum:
+        - SINGLE_FAMILY
+        - CONDO
+        - MULTI_FAMILY
+        - COMMERCIAL
+      example: "SINGLE_FAMILY"
+
+    PropertyUsage:
+      type: string
+      enum:
+        - PRIMARY_RESIDENCE
+        - INVESTMENT
+      example: "PRIMARY_RESIDENCE"
+
+    OwnershipStatus:
+      type: string
+      enum:
+        - FREE_AND_CLEAR
+        - MORTGAGED
+        - INHERITED
+      example: "FREE_AND_CLEAR"
+
+    PropertyResponse:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        sellerId:
+          type: string
+          example: "seller-001"
+        address:
+          $ref: '#/components/schemas/Address'
+        propertyType:
+          $ref: '#/components/schemas/PropertyType'
+        usage:
+          $ref: '#/components/schemas/PropertyUsage'
+        yearBuilt:
+          type: integer
+          example: 1998
+        askingPrice:
+          type: string
+          format: decimal
+          example: "450000.00"
+        ownershipStatus:
+          $ref: '#/components/schemas/OwnershipStatus'
+        bedrooms:
+          type: integer
+          example: 3
+        bathrooms:
+          type: integer
+          example: 2
+        squareFootage:
+          type: string
+          format: decimal
+          example: "1850.00"
+        description:
+          type: string
+          example: "Well-maintained ranch on a quiet street."
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-11-21T10:30:00Z"
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldViolation'
+
+    FieldViolation:
+      type: object
+      properties:
+        field:
+          type: string
+          example: "askingPrice"
+        message:
+          type: string
+          example: "must be greater than 0"
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 404
+        error:
+          type: string
+          example: "Not Found"
+        message:
+          type: string
+          example: "Property d290f1ee-6c54-4b01-90e6-d701748f0851 not found"

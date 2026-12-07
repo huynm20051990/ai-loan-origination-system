@@ -18,8 +18,10 @@ repositories {
 }
 
 dependencies {
+    implementation(project(":api"))
+    implementation(project(":util"))
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
-	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
+	testImplementation("org.springframework.boot:spring-boot-starter-test")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
