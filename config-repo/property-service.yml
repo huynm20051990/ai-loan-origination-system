@@ -4,3 +4,8 @@ server.error.include-message: always
 spring.application.name: property
 
 spring.threads.virtual.enabled: true
+
+---
+spring.config.activate.on-profile: docker
+
+server.port: 8080
