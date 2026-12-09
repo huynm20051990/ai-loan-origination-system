@@ -11,7 +11,33 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_CONFIG_LOCATION=file:/config-repo/property-service.yml
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USR=${POSTGRES_USR}
+      - POSTGRES_PWD=${POSTGRES_PWD}
     volumes:
       - $PWD/config-repo:/config-repo
+    depends_on:
+      loan-origination-pg:
+        condition: service_healthy
+
+  loan-origination-pg:
+    image: pgvector/pgvector:pg16
+    container_name: ai-loan-origination-system-pg
+    command: >
+      postgres
+      -c wal_level=logical
+      -c shared_buffers=128MB
+      -c work_mem=16MB
+    mem_limit: 512m
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USR}
+      - POSTGRES_PASSWORD=${POSTGRES_PWD}
+    volumes:
+      - ./database/init:/docker-entrypoint-initdb.d
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USR} -d ${POSTGRES_DB}" ]
 
 
