@@ -4,7 +4,9 @@ networks:
 
 services:
   property-service:
-    build: microservices/property-service
+    build:
+      context: .
+      dockerfile: microservices/property-service/Dockerfile
     image: ai-loan-origination-system/property-service
     mem_limit: 512m
     container_name: ai-loan-origination-system-property-service
