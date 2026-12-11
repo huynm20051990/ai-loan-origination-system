@@ -11,6 +11,6 @@ COPY --from=builder extracted/snapshot-dependencies/ ./
 COPY --from=builder extracted/application/ ./
 COPY config-repo/property-service.yml ./config/property-service.yml
 
-EXPOSE 8080
+EXPOSE 7004
 
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
