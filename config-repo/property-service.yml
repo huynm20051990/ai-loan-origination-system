@@ -38,6 +38,8 @@ management.health.db.enabled: true
 ---
 spring.config.activate.on-profile: prod
 
+server.port: 8080
+
 spring.datasource:
   url: ${SPRING_DATASOURCE_URL}
   username: ${SPRING_DATASOURCE_USERNAME}
