@@ -9,8 +9,10 @@ A multi-module Spring Boot microservices project for managing the mortgage/loan 
   - [Update Property](docs/user-stories/update-property.md) — User story for updating a property
 - **Specifications**
   - [Add Property spec](docs/specs/add-property.md) — Business rules & acceptance criteria for property registration
+  - [Update Property spec](docs/specs/update-property.md) — Business rules & acceptance criteria for property updates
 - **API**
   - [Add Property API](docs/api/add-property-api.yaml) — OpenAPI 3.0 spec for the property registration endpoint
+  - [Update Property API](docs/api/update-property-api.yaml) — OpenAPI 3.0 spec for the property update endpoint
 
 ## Implementation Workflow
 

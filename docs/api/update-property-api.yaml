@@ -1,0 +1,353 @@
+openapi: 3.0.3
+info:
+  title: AI Loan Origination — Update Property API
+  description: |
+    Replaces all editable fields of an existing real estate property.
+    The seller identity (`sellerId`) is immutable and cannot be changed after creation.
+    Only the seller who originally listed the property may update it.
+  version: 1.0.0
+
+servers:
+  - url: /api/v1
+
+tags:
+  - name: Properties
+    description: Real estate property management
+
+paths:
+  /properties/{propertyId}:
+    put:
+      tags: [Properties]
+      summary: Update a real estate property
+      description: |
+        Fully replaces all editable fields of an existing property (PUT semantics).
+        All editable fields are required on every call — partial updates are not supported.
+        `sellerId` is immutable and must not be included in the request body.
+        Returns 403 if the requesting seller does not own the property.
+        Returns 404 if the property does not exist.
+      operationId: updateProperty
+      parameters:
+        - name: propertyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        - name: X-Seller-Id
+          in: header
+          required: true
+          description: ID of the seller making the update request. Must match the property's original seller.
+          schema:
+            type: string
+          example: "seller-001"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePropertyRequest'
+            examples:
+              valid_update:
+                summary: Valid full replacement — asking price change
+                value:
+                  address:
+                    street: "123 Maple Street"
+                    city: "Springfield"
+                    state: "IL"
+                    zip: "62701"
+                    country: "US"
+                  propertyType: "SINGLE_FAMILY"
+                  usage: "PRIMARY_RESIDENCE"
+                  yearBuilt: 1998
+                  askingPrice: "500000.00"
+                  ownershipStatus: "FREE_AND_CLEAR"
+                  bedrooms: 3
+                  bathrooms: 2
+                  squareFootage: "1850.00"
+                  description: "Updated: freshly renovated ranch on a quiet street."
+      responses:
+        "200":
+          description: Property updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyResponse'
+              examples:
+                updated_property:
+                  summary: Updated property returned
+                  value:
+                    propertyId: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+                    sellerId: "seller-001"
+                    address:
+                      street: "123 Maple Street"
+                      city: "Springfield"
+                      state: "IL"
+                      zip: "62701"
+                      country: "US"
+                    propertyType: "SINGLE_FAMILY"
+                    usage: "PRIMARY_RESIDENCE"
+                    yearBuilt: 1998
+                    askingPrice: "500000.00"
+                    ownershipStatus: "FREE_AND_CLEAR"
+                    bedrooms: 3
+                    bathrooms: 2
+                    squareFootage: "1850.00"
+                    description: "Updated: freshly renovated ranch on a quiet street."
+                    createdAt: "2026-11-21T10:30:00Z"
+        "400":
+          description: Validation failure — missing field, invalid enum, non-positive price, or future year
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                missing_field:
+                  summary: Required field missing
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "description"
+                        message: "must not be blank"
+                invalid_property_type:
+                  summary: Unsupported property type
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "propertyType"
+                        message: "must be one of SINGLE_FAMILY, CONDO, MULTI_FAMILY, COMMERCIAL"
+                zero_asking_price:
+                  summary: Non-positive asking price
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "askingPrice"
+                        message: "must be greater than 0"
+                future_year_built:
+                  summary: Year built in the future
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "yearBuilt"
+                        message: "must not be in the future"
+        "403":
+          description: Forbidden — the requesting seller does not own this property
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                wrong_seller:
+                  summary: Seller does not own this property
+                  value:
+                    status: 403
+                    error: "Forbidden"
+                    message: "Seller seller-002 does not own property d290f1ee-6c54-4b01-90e6-d701748f0851"
+        "404":
+          description: Property not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: Property does not exist
+                  value:
+                    status: 404
+                    error: "Not Found"
+                    message: "Property d290f1ee-6c54-4b01-90e6-d701748f0851 not found"
+
+components:
+  schemas:
+
+    UpdatePropertyRequest:
+      type: object
+      description: |
+        Full replacement payload for an existing property. `sellerId` is excluded
+        — it is immutable and inferred from the authenticated seller context.
+      required:
+        - address
+        - propertyType
+        - usage
+        - yearBuilt
+        - askingPrice
+        - ownershipStatus
+        - bedrooms
+        - bathrooms
+        - squareFootage
+        - description
+      properties:
+        address:
+          $ref: '#/components/schemas/Address'
+        propertyType:
+          $ref: '#/components/schemas/PropertyType'
+        usage:
+          $ref: '#/components/schemas/PropertyUsage'
+        yearBuilt:
+          type: integer
+          description: |
+            Year the property was built. Must not be in the future
+            (i.e., must be <= current year).
+          example: 1998
+        askingPrice:
+          type: string
+          format: decimal
+          description: |
+            Asking price in USD. String-encoded to preserve BigDecimal precision.
+            Must be a positive value (> 0.00). No upper bound.
+          example: "500000.00"
+        ownershipStatus:
+          $ref: '#/components/schemas/OwnershipStatus'
+        bedrooms:
+          type: integer
+          minimum: 0
+          example: 3
+        bathrooms:
+          type: integer
+          minimum: 0
+          example: 2
+        squareFootage:
+          type: string
+          format: decimal
+          description: Total square footage. String-encoded to preserve BigDecimal precision.
+          example: "1850.00"
+        description:
+          type: string
+          minLength: 1
+          example: "Updated: freshly renovated ranch on a quiet street."
+
+    Address:
+      type: object
+      required: [street, city, state, zip, country]
+      properties:
+        street:
+          type: string
+          minLength: 1
+          example: "123 Maple Street"
+        city:
+          type: string
+          minLength: 1
+          example: "Springfield"
+        state:
+          type: string
+          minLength: 1
+          example: "IL"
+        zip:
+          type: string
+          minLength: 1
+          example: "62701"
+        country:
+          type: string
+          minLength: 1
+          example: "US"
+
+    PropertyType:
+      type: string
+      description: |
+        Configured property types. Any value outside this enum is rejected.
+        (Houseboat is intentionally excluded.)
+      enum:
+        - SINGLE_FAMILY
+        - CONDO
+        - MULTI_FAMILY
+        - COMMERCIAL
+      example: "SINGLE_FAMILY"
+
+    PropertyUsage:
+      type: string
+      enum:
+        - PRIMARY_RESIDENCE
+        - INVESTMENT
+      example: "PRIMARY_RESIDENCE"
+
+    OwnershipStatus:
+      type: string
+      enum:
+        - FREE_AND_CLEAR
+        - MORTGAGED
+        - INHERITED
+      example: "FREE_AND_CLEAR"
+
+    PropertyResponse:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        sellerId:
+          type: string
+          example: "seller-001"
+        address:
+          $ref: '#/components/schemas/Address'
+        propertyType:
+          $ref: '#/components/schemas/PropertyType'
+        usage:
+          $ref: '#/components/schemas/PropertyUsage'
+        yearBuilt:
+          type: integer
+          example: 1998
+        askingPrice:
+          type: string
+          format: decimal
+          example: "500000.00"
+        ownershipStatus:
+          $ref: '#/components/schemas/OwnershipStatus'
+        bedrooms:
+          type: integer
+          example: 3
+        bathrooms:
+          type: integer
+          example: 2
+        squareFootage:
+          type: string
+          format: decimal
+          example: "1850.00"
+        description:
+          type: string
+          example: "Updated: freshly renovated ranch on a quiet street."
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-11-21T10:30:00Z"
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldViolation'
+
+    FieldViolation:
+      type: object
+      properties:
+        field:
+          type: string
+          example: "askingPrice"
+        message:
+          type: string
+          example: "must be greater than 0"
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 403
+        error:
+          type: string
+          example: "Forbidden"
+        message:
+          type: string
+          example: "Seller seller-002 does not own property d290f1ee-6c54-4b01-90e6-d701748f0851"
