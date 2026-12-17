@@ -3,7 +3,7 @@
 **ID:** US-PROP-001  
 **Epic:** Property Management  
 **Priority:** High  
-**Status:** Draft  
+**Status:** Approved  
 **Date:** 2026-11-18
 
 ---
