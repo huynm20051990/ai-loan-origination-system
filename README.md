@@ -12,6 +12,17 @@ A multi-module Spring Boot microservices project for managing the mortgage/loan 
 - **API**
   - [Add Property API](docs/api/add-property-api.yaml) — OpenAPI 3.0 spec for the property registration endpoint
 
+## Implementation Workflow
+
+Every feature follows these steps:
+
+1. **Discovery** (`/discover`) — Propose business rules, resolve open questions, save spec to `docs/specs/`.
+2. **Acceptance Test** (`/accept`) — Write one failing `@SpringBootTest` + MockMvc test for the next rule.
+3. **TDD Inner Loop** (`/tdd`) — RED → GREEN → REFACTOR, one cycle at a time.
+4. **Review** (`/review`) — Architecture boundaries, coverage, naming.
+5. **Quality Check** (`/quality-check`) — Verify overall quality before committing.
+6. **Commit** — Conventional commits on a feature branch; squash merge to `main`.
+
 ## Tech Stack
 
 | Concern | Technology |
