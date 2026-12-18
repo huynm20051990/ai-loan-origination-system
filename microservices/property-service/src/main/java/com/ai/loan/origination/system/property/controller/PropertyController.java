@@ -1,12 +1,17 @@
 package com.ai.loan.origination.system.property.controller;
 
 import com.ai.loan.origination.system.api.core.property.dto.AddPropertyRequest;
+import com.ai.loan.origination.system.api.core.property.dto.AddressDto;
 import com.ai.loan.origination.system.api.core.property.dto.PropertyResponse;
+import com.ai.loan.origination.system.api.core.property.dto.UpdatePropertyRequest;
 import com.ai.loan.origination.system.api.core.property.v1.PropertyAPI;
+import com.ai.loan.origination.system.property.model.Address;
+import com.ai.loan.origination.system.property.model.Property;
 import com.ai.loan.origination.system.property.service.PropertyService;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 public class PropertyController implements PropertyAPI {
@@ -19,11 +24,49 @@ public class PropertyController implements PropertyAPI {
 
     @Override
     public PropertyResponse addProperty(AddPropertyRequest request) {
-        return service.add(request);
+        Property property = service.add(
+                request.sellerId(), toAddress(request.address()),
+                request.propertyType(), request.usage(), request.yearBuilt(),
+                request.askingPrice(), request.ownershipStatus(),
+                request.bedrooms(), request.bathrooms(), request.squareFootage(),
+                request.description()
+        );
+        return toResponse(property);
+    }
+
+    @Override
+    public PropertyResponse updateProperty(UUID propertyId, String sellerId, UpdatePropertyRequest request) {
+        Property property = service.update(
+                propertyId, sellerId, toAddress(request.address()),
+                request.propertyType(), request.usage(), request.yearBuilt(),
+                request.askingPrice(), request.ownershipStatus(),
+                request.bedrooms(), request.bathrooms(), request.squareFootage(),
+                request.description()
+        );
+        return toResponse(property);
     }
 
     @Override
     public List<PropertyResponse> listSellerProperties(String sellerId) {
-        return service.listBySeller(sellerId);
+        return service.listBySeller(sellerId).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    private Address toAddress(AddressDto dto) {
+        return new Address(dto.street(), dto.city(), dto.state(), dto.zip(), dto.country());
+    }
+
+    private PropertyResponse toResponse(Property p) {
+        AddressDto addressDto = new AddressDto(
+                p.address().street(), p.address().city(), p.address().state(),
+                p.address().zip(), p.address().country()
+        );
+        return new PropertyResponse(
+                p.propertyId(), p.sellerId(), addressDto,
+                p.propertyType(), p.usage(), p.yearBuilt(), p.askingPrice(),
+                p.ownershipStatus(), p.bedrooms(), p.bathrooms(), p.squareFootage(),
+                p.description(), p.createdAt()
+        );
     }
 }

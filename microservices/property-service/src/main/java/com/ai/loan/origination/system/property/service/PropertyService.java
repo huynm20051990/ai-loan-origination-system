@@ -1,12 +1,17 @@
 package com.ai.loan.origination.system.property.service;
 
-import com.ai.loan.origination.system.api.core.property.dto.AddPropertyRequest;
-import com.ai.loan.origination.system.api.core.property.dto.PropertyResponse;
+import com.ai.loan.origination.system.api.core.property.dto.OwnershipStatus;
+import com.ai.loan.origination.system.api.core.property.dto.PropertyType;
+import com.ai.loan.origination.system.api.core.property.dto.PropertyUsage;
+import com.ai.loan.origination.system.property.model.Address;
 import com.ai.loan.origination.system.property.model.Property;
 import com.ai.loan.origination.system.property.repository.PropertyStore;
+import com.ai.loan.origination.system.util.exception.ForbiddenException;
 import com.ai.loan.origination.system.util.exception.InvalidInputException;
+import com.ai.loan.origination.system.util.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -21,51 +26,48 @@ public class PropertyService {
         this.store = store;
     }
 
-    public PropertyResponse add(AddPropertyRequest request) {
-        if (request.yearBuilt() > LocalDate.now().getYear()) {
-            throw new InvalidInputException("Year built must not be in the future",
-                    List.of(new InvalidInputException.FieldError("yearBuilt", "must not be in the future")));
-        }
+    public Property add(String sellerId, Address address, PropertyType propertyType,
+                        PropertyUsage usage, Integer yearBuilt, BigDecimal askingPrice,
+                        OwnershipStatus ownershipStatus, Integer bedrooms, Integer bathrooms,
+                        BigDecimal squareFootage, String description) {
+        validateYearBuilt(yearBuilt);
         Property property = new Property(
-                UUID.randomUUID(),
-                request.sellerId(),
-                request.address(),
-                request.propertyType(),
-                request.usage(),
-                request.yearBuilt(),
-                request.askingPrice(),
-                request.ownershipStatus(),
-                request.bedrooms(),
-                request.bathrooms(),
-                request.squareFootage(),
-                request.description(),
+                UUID.randomUUID(), sellerId, address, propertyType, usage, yearBuilt,
+                askingPrice, ownershipStatus, bedrooms, bathrooms, squareFootage, description,
                 Instant.now()
         );
         store.save(property);
-        return toResponse(property);
+        return property;
     }
 
-    public List<PropertyResponse> listBySeller(String sellerId) {
-        return store.findBySellerId(sellerId).stream()
-                .map(this::toResponse)
-                .toList();
-    }
-
-    private PropertyResponse toResponse(Property p) {
-        return new PropertyResponse(
-                p.propertyId(),
-                p.sellerId(),
-                p.address(),
-                p.propertyType(),
-                p.usage(),
-                p.yearBuilt(),
-                p.askingPrice(),
-                p.ownershipStatus(),
-                p.bedrooms(),
-                p.bathrooms(),
-                p.squareFootage(),
-                p.description(),
-                p.createdAt()
+    public Property update(UUID propertyId, String sellerId, Address address,
+                           PropertyType propertyType, PropertyUsage usage, Integer yearBuilt,
+                           BigDecimal askingPrice, OwnershipStatus ownershipStatus,
+                           Integer bedrooms, Integer bathrooms, BigDecimal squareFootage,
+                           String description) {
+        validateYearBuilt(yearBuilt);
+        Property existing = store.findById(propertyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Property " + propertyId + " not found"));
+        if (!existing.sellerId().equals(sellerId)) {
+            throw new ForbiddenException("Seller " + sellerId + " does not own property " + propertyId);
+        }
+        Property updated = new Property(
+                existing.propertyId(), existing.sellerId(), address, propertyType, usage, yearBuilt,
+                askingPrice, ownershipStatus, bedrooms, bathrooms, squareFootage, description,
+                existing.createdAt()
         );
+        store.save(updated);
+        return updated;
+    }
+
+    public List<Property> listBySeller(String sellerId) {
+        return store.findBySellerId(sellerId);
+    }
+
+    private void validateYearBuilt(int yearBuilt) {
+        if (yearBuilt > LocalDate.now().getYear()) {
+            throw new InvalidInputException("Year built must not be in the future",
+                    List.of(new InvalidInputException.FieldError("yearBuilt", "must not be in the future")));
+        }
     }
 }

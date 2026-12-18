@@ -1,10 +1,12 @@
 package com.ai.loan.origination.system.property.repository;
 
-import com.ai.loan.origination.system.api.core.property.dto.AddressDto;
+import com.ai.loan.origination.system.property.model.Address;
 import com.ai.loan.origination.system.property.model.Property;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 class PropertyStoreImpl implements PropertyStore {
@@ -17,7 +19,7 @@ class PropertyStoreImpl implements PropertyStore {
 
     @Override
     public void save(Property property) {
-        AddressDto a = property.address();
+        Address a = property.address();
         jpaRepository.save(new PropertyEntity(
                 property.propertyId(),
                 property.sellerId(),
@@ -36,6 +38,11 @@ class PropertyStoreImpl implements PropertyStore {
     }
 
     @Override
+    public Optional<Property> findById(UUID propertyId) {
+        return jpaRepository.findById(propertyId).map(this::toProperty);
+    }
+
+    @Override
     public List<Property> findBySellerId(String sellerId) {
         return jpaRepository.findBySellerId(sellerId).stream()
                 .map(this::toProperty)
@@ -46,7 +53,7 @@ class PropertyStoreImpl implements PropertyStore {
         return new Property(
                 e.getId(),
                 e.getSellerId(),
-                new AddressDto(e.getStreet(), e.getCity(), e.getState(), e.getZip(), e.getCountry()),
+                new Address(e.getStreet(), e.getCity(), e.getState(), e.getZip(), e.getCountry()),
                 e.getPropertyType(),
                 e.getUsage(),
                 e.getYearBuilt(),
