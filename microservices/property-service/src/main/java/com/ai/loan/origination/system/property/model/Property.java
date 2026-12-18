@@ -1,6 +1,5 @@
 package com.ai.loan.origination.system.property.model;
 
-import com.ai.loan.origination.system.api.core.property.dto.AddressDto;
 import com.ai.loan.origination.system.api.core.property.dto.OwnershipStatus;
 import com.ai.loan.origination.system.api.core.property.dto.PropertyType;
 import com.ai.loan.origination.system.api.core.property.dto.PropertyUsage;
@@ -12,7 +11,7 @@ import java.util.UUID;
 public record Property(
         UUID propertyId,
         String sellerId,
-        AddressDto address,
+        Address address,
         PropertyType propertyType,
         PropertyUsage usage,
         Integer yearBuilt,

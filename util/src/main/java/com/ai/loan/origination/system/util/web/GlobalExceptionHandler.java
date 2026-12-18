@@ -1,6 +1,9 @@
 package com.ai.loan.origination.system.util.web;
 
+import com.ai.loan.origination.system.util.exception.ForbiddenException;
 import com.ai.loan.origination.system.util.exception.InvalidInputException;
+import com.ai.loan.origination.system.util.exception.ResourceNotFoundException;
+import org.springframework.http.HttpStatus;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,12 +58,27 @@ public class GlobalExceptionHandler {
                 .body(new ValidationErrorResponse(400, "Bad Request", violations));
     }
 
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ValidationErrorResponse> handleForbidden(ForbiddenException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new ValidationErrorResponse(403, "Forbidden",
+                        List.of(new ValidationErrorResponse.FieldViolation("sellerId", ex.getMessage()))));
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ValidationErrorResponse> handleResourceNotFound(
+            ResourceNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ValidationErrorResponse(404, "Not Found",
+                        List.of(new ValidationErrorResponse.FieldViolation("id", ex.getMessage()))));
+    }
+
     @ExceptionHandler(InvalidInputException.class)
     public ResponseEntity<ValidationErrorResponse> handleInvalidInputException(
             InvalidInputException ex, HttpServletRequest request) {
 
-        log.error("InvalidInputException at [{}] {}: {}",
-                request.getMethod(), request.getRequestURI(), ex.getMessage(), ex);
+        log.warn("InvalidInputException at [{}] {}: {}",
+                request.getMethod(), request.getRequestURI(), ex.getMessage());
 
         List<ValidationErrorResponse.FieldViolation> violations = ex.getErrors().stream()
                 .map(e -> new ValidationErrorResponse.FieldViolation(e.field(), e.message()))
