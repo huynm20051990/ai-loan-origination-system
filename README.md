@@ -35,7 +35,7 @@ Every feature follows these steps:
 | Unit tests | JUnit 5 + Mockito | `test` |
 | Coverage | JaCoCo, line coverage floor | `jacocoTestCoverageVerification` |
 | Architecture | ArchUnit | `test` |
-| Integration | @SpringBootTest + Testcontainers | `integrationTest` (JVM test suite in `src/integrationTest/java`) |
+| Integration | @SpringBootTest + Testcontainers | `test` (acceptance tests in `src/test/java/.../acceptance/`) |
 | Secrets | gitleaks | `check.sh` |
 
 ## Tech Stack
