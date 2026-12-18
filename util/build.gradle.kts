@@ -1,6 +1,7 @@
 plugins {
     java
     id("io.spring.dependency-management") version "1.1.7"
+    id("quality")
 }
 
 val springBootVersion = "4.1.0"

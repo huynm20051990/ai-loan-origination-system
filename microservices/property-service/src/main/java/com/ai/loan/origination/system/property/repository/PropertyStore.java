@@ -1,16 +1,19 @@
 package com.ai.loan.origination.system.property.repository;
 
 import com.ai.loan.origination.system.property.model.Property;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Port for persisting and retrieving {@link com.ai.loan.origination.system.property.model.Property}
+ * domain objects.
+ */
 public interface PropertyStore {
 
-    void save(Property property);
+  void save(Property property);
 
-    Optional<Property> findById(UUID propertyId);
+  Optional<Property> findById(UUID propertyId);
 
-    List<Property> findBySellerId(String sellerId);
+  List<Property> findBySellerId(String sellerId);
 }
