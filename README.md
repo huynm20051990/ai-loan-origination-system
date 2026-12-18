@@ -14,7 +14,7 @@ A multi-module Spring Boot microservices project for managing the mortgage/loan 
   - [Add Property API](docs/api/add-property-api.yaml) — OpenAPI 3.0 spec for the property registration endpoint
   - [Update Property API](docs/api/update-property-api.yaml) — OpenAPI 3.0 spec for the property update endpoint
 
-## Implementation Workflow
+## Agentic AI Workflow
 
 Every feature follows these steps:
 
@@ -24,6 +24,19 @@ Every feature follows these steps:
 4. **Review** (`/review`) — Architecture boundaries, coverage, naming.
 5. **Quality Check** (`/quality-check`) — Verify overall quality before committing.
 6. **Commit** — Conventional commits on a feature branch; squash merge to `main`.
+
+## Target Checks
+
+| Check | Tool | Gradle task |
+|-------|------|-------------|
+| Format | Spotless + google-java-format | `spotlessCheck` |
+| Lint | Error Prone + Checkstyle (Google checks) | `compileJava`, `checkstyleMain` |
+| Types / nulls | javac + NullAway | `compileJava` |
+| Unit tests | JUnit 5 + Mockito | `test` |
+| Coverage | JaCoCo, line coverage floor | `jacocoTestCoverageVerification` |
+| Architecture | ArchUnit | `test` |
+| Integration | @SpringBootTest + Testcontainers | `integrationTest` (JVM test suite in `src/integrationTest/java`) |
+| Secrets | gitleaks | `check.sh` |
 
 ## Tech Stack
 
