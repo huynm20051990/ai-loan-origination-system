@@ -1,5 +1,11 @@
 package com.ai.loan.origination.system.property.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.verify;
+
 import com.ai.loan.origination.system.api.core.property.dto.OwnershipStatus;
 import com.ai.loan.origination.system.api.core.property.dto.PropertyType;
 import com.ai.loan.origination.system.api.core.property.dto.PropertyUsage;
@@ -8,6 +14,11 @@ import com.ai.loan.origination.system.property.model.Property;
 import com.ai.loan.origination.system.property.repository.PropertyStore;
 import com.ai.loan.origination.system.util.exception.ForbiddenException;
 import com.ai.loan.origination.system.util.exception.InvalidInputException;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -16,161 +27,193 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.verify;
-
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Property service")
 class PropertyServiceTest {
 
-    @Mock
-    private PropertyStore store;
+  @Mock private PropertyStore store;
 
-    private PropertyService service;
+  private PropertyService service;
 
-    private static final Address DEFAULT_ADDRESS =
-            new Address("123 Maple Street", "Springfield", "IL", "62701", "US");
+  private static final Address DEFAULT_ADDRESS =
+      new Address("123 Maple Street", "Springfield", "IL", "62701", "US");
 
-    @BeforeEach
-    void setUp() {
-        service = new PropertyService(store);
+  @BeforeEach
+  void setUp() {
+    service = new PropertyService(store);
+  }
+
+  @Nested
+  @DisplayName("Must reject a year built that is in the future")
+  class MustRejectFutureYearBuilt {
+
+    @Test
+    @DisplayName("The one where year built is 2027 and throws InvalidInputException on yearBuilt")
+    void rejectsFutureYearBuilt() {
+      assertThatThrownBy(() -> callAdd(2027))
+          .isInstanceOf(InvalidInputException.class)
+          .satisfies(
+              ex -> {
+                InvalidInputException iie = (InvalidInputException) ex;
+                assertThat(iie.getErrors()).hasSize(1);
+                assertThat(iie.getErrors().get(0).field()).isEqualTo("yearBuilt");
+                assertThat(iie.getErrors().get(0).message()).isEqualTo("must not be in the future");
+              });
     }
+  }
 
-    @Nested
-    @DisplayName("Must reject a year built that is in the future")
-    class MustRejectFutureYearBuilt {
+  @Nested
+  @DisplayName("Must persist the property on add")
+  class MustPersistOnAdd {
 
-        @Test
-        @DisplayName("The one where year built is 2027 and throws InvalidInputException on yearBuilt")
-        void rejectsFutureYearBuilt() {
-            assertThatThrownBy(() -> callAdd(2027))
-                    .isInstanceOf(InvalidInputException.class)
-                    .satisfies(ex -> {
-                        InvalidInputException iie = (InvalidInputException) ex;
-                        assertThat(iie.getErrors()).hasSize(1);
-                        assertThat(iie.getErrors().get(0).field()).isEqualTo("yearBuilt");
-                        assertThat(iie.getErrors().get(0).message()).isEqualTo("must not be in the future");
-                    });
-        }
+    @Test
+    @DisplayName("The one where add saves the property with the seller's id")
+    void addSavesPropertyWithSellerId() {
+      callAdd(1998);
+
+      verify(store).save(any(Property.class));
     }
+  }
 
-    @Nested
-    @DisplayName("Must persist the property on add")
-    class MustPersistOnAdd {
+  @Nested
+  @DisplayName("Must apply the same field validation as add-property")
+  class MustApplySameFieldValidationAsAddProperty {
 
-        @Test
-        @DisplayName("The one where add saves the property with the seller's id")
-        void addSavesPropertyWithSellerId() {
-            callAdd(1998);
+    @Test
+    @DisplayName(
+        "The one where year built is 2027 on update — throws InvalidInputException on yearBuilt")
+    void rejectsFutureYearBuiltOnUpdate() {
+      UUID propertyId = UUID.randomUUID();
 
-            verify(store).save(any(Property.class));
-        }
+      assertThatThrownBy(
+              () ->
+                  callUpdate(
+                      propertyId, "seller-001", 2027, new BigDecimal("450000.00"), "Updated."))
+          .isInstanceOf(InvalidInputException.class)
+          .satisfies(
+              ex -> {
+                InvalidInputException iie = (InvalidInputException) ex;
+                assertThat(iie.getErrors()).hasSize(1);
+                assertThat(iie.getErrors().get(0).field()).isEqualTo("yearBuilt");
+                assertThat(iie.getErrors().get(0).message()).isEqualTo("must not be in the future");
+              });
     }
+  }
 
-    @Nested
-    @DisplayName("Must apply the same field validation as add-property")
-    class MustApplySameFieldValidationAsAddProperty {
+  @Nested
+  @DisplayName("Must reject an update when the seller does not own the property")
+  class MustRejectUpdateWhenSellerDoesNotOwnProperty {
 
-        @Test
-        @DisplayName("The one where year built is 2027 on update — throws InvalidInputException on yearBuilt")
-        void rejectsFutureYearBuiltOnUpdate() {
-            UUID propertyId = UUID.randomUUID();
+    @Test
+    @DisplayName(
+        "The one where seller S2 attempts to update a property belonging to seller S1 — rejected with ForbiddenException")
+    void rejectsUpdateFromNonOwner() {
+      UUID propertyId = UUID.randomUUID();
+      given(store.findById(propertyId))
+          .willReturn(Optional.of(existingProperty(propertyId, "seller-s1")));
 
-            assertThatThrownBy(() -> callUpdate(propertyId, "seller-001", 2027, new BigDecimal("450000.00"), "Updated."))
-                    .isInstanceOf(InvalidInputException.class)
-                    .satisfies(ex -> {
-                        InvalidInputException iie = (InvalidInputException) ex;
-                        assertThat(iie.getErrors()).hasSize(1);
-                        assertThat(iie.getErrors().get(0).field()).isEqualTo("yearBuilt");
-                        assertThat(iie.getErrors().get(0).message()).isEqualTo("must not be in the future");
-                    });
-        }
+      assertThatThrownBy(
+              () ->
+                  callUpdate(
+                      propertyId, "seller-s2", 1998, new BigDecimal("500000.00"), "Updated."))
+          .isInstanceOf(ForbiddenException.class);
     }
+  }
 
-    @Nested
-    @DisplayName("Must reject an update when the seller does not own the property")
-    class MustRejectUpdateWhenSellerDoesNotOwnProperty {
+  @Nested
+  @DisplayName(
+      "Must accept a full replacement of all editable fields when the property exists and the seller owns it")
+  class MustAcceptFullReplacementWhenPropertyExistsAndSellerOwnsIt {
 
-        @Test
-        @DisplayName("The one where seller S2 attempts to update a property belonging to seller S1 — rejected with ForbiddenException")
-        void rejectsUpdateFromNonOwner() {
-            UUID propertyId = UUID.randomUUID();
-            given(store.findById(propertyId)).willReturn(Optional.of(existingProperty(propertyId, "seller-s1")));
+    @Test
+    @DisplayName(
+        "The one where seller S1 updates asking price from $450,000 to $500,000 — updated values are returned")
+    void updateReturnsUpdatedPropertyResponse() {
+      UUID propertyId = UUID.randomUUID();
+      String sellerId = "seller-s1";
+      given(store.findById(propertyId))
+          .willReturn(Optional.of(existingProperty(propertyId, sellerId)));
 
-            assertThatThrownBy(() -> callUpdate(propertyId, "seller-s2", 1998, new BigDecimal("500000.00"), "Updated."))
-                    .isInstanceOf(ForbiddenException.class);
-        }
+      Property result =
+          callUpdate(
+              propertyId,
+              sellerId,
+              1998,
+              new BigDecimal("500000.00"),
+              "Updated: freshly renovated ranch.");
+
+      assertThat(result.propertyId()).isEqualTo(propertyId);
+      assertThat(result.sellerId()).isEqualTo(sellerId);
+      assertThat(result.askingPrice()).isEqualByComparingTo("500000.00");
+      assertThat(result.description()).isEqualTo("Updated: freshly renovated ranch.");
     }
+  }
 
-    @Nested
-    @DisplayName("Must accept a full replacement of all editable fields when the property exists and the seller owns it")
-    class MustAcceptFullReplacementWhenPropertyExistsAndSellerOwnsIt {
+  @Nested
+  @DisplayName("Must let a seller hold multiple properties")
+  class MustLetSellerHoldMultipleProperties {
 
-        @Test
-        @DisplayName("The one where seller S1 updates asking price from $450,000 to $500,000 — updated values are returned")
-        void updateReturnsUpdatedPropertyResponse() {
-            UUID propertyId = UUID.randomUUID();
-            String sellerId = "seller-s1";
-            given(store.findById(propertyId)).willReturn(Optional.of(existingProperty(propertyId, sellerId)));
+    @Test
+    @DisplayName(
+        "The one where listBySeller delegates to the store and maps properties to responses")
+    void listsBySellerDelegatesToStore() {
+      String sellerId = "seller-001";
+      given(store.findBySellerId(sellerId))
+          .willReturn(List.of(existingProperty(UUID.randomUUID(), sellerId)));
 
-            Property result = callUpdate(propertyId, sellerId, 1998, new BigDecimal("500000.00"),
-                    "Updated: freshly renovated ranch.");
+      List<Property> results = service.listBySeller(sellerId);
 
-            assertThat(result.propertyId()).isEqualTo(propertyId);
-            assertThat(result.sellerId()).isEqualTo(sellerId);
-            assertThat(result.askingPrice()).isEqualByComparingTo("500000.00");
-            assertThat(result.description()).isEqualTo("Updated: freshly renovated ranch.");
-        }
+      assertThat(results).hasSize(1);
+      assertThat(results.get(0).sellerId()).isEqualTo(sellerId);
     }
+  }
 
-    @Nested
-    @DisplayName("Must let a seller hold multiple properties")
-    class MustLetSellerHoldMultipleProperties {
+  private void callAdd(int yearBuilt) {
+    service.add(
+        "seller-001",
+        DEFAULT_ADDRESS,
+        PropertyType.SINGLE_FAMILY,
+        PropertyUsage.PRIMARY_RESIDENCE,
+        yearBuilt,
+        new BigDecimal("450000.00"),
+        OwnershipStatus.FREE_AND_CLEAR,
+        3,
+        2,
+        new BigDecimal("1850.00"),
+        "Well-maintained ranch on a quiet street.");
+  }
 
-        @Test
-        @DisplayName("The one where listBySeller delegates to the store and maps properties to responses")
-        void listsBySellerDelegatesToStore() {
-            String sellerId = "seller-001";
-            given(store.findBySellerId(sellerId)).willReturn(List.of(existingProperty(UUID.randomUUID(), sellerId)));
+  private Property callUpdate(
+      UUID propertyId, String sellerId, int yearBuilt, BigDecimal askingPrice, String description) {
+    return service.update(
+        propertyId,
+        sellerId,
+        DEFAULT_ADDRESS,
+        PropertyType.SINGLE_FAMILY,
+        PropertyUsage.PRIMARY_RESIDENCE,
+        yearBuilt,
+        askingPrice,
+        OwnershipStatus.FREE_AND_CLEAR,
+        3,
+        2,
+        new BigDecimal("1850.00"),
+        description);
+  }
 
-            List<Property> results = service.listBySeller(sellerId);
-
-            assertThat(results).hasSize(1);
-            assertThat(results.get(0).sellerId()).isEqualTo(sellerId);
-        }
-    }
-
-    private void callAdd(int yearBuilt) {
-        service.add("seller-001", DEFAULT_ADDRESS,
-                PropertyType.SINGLE_FAMILY, PropertyUsage.PRIMARY_RESIDENCE, yearBuilt,
-                new BigDecimal("450000.00"), OwnershipStatus.FREE_AND_CLEAR,
-                3, 2, new BigDecimal("1850.00"), "Well-maintained ranch on a quiet street.");
-    }
-
-    private Property callUpdate(UUID propertyId, String sellerId, int yearBuilt,
-                                BigDecimal askingPrice, String description) {
-        return service.update(propertyId, sellerId, DEFAULT_ADDRESS,
-                PropertyType.SINGLE_FAMILY, PropertyUsage.PRIMARY_RESIDENCE, yearBuilt,
-                askingPrice, OwnershipStatus.FREE_AND_CLEAR,
-                3, 2, new BigDecimal("1850.00"), description);
-    }
-
-    private Property existingProperty(UUID propertyId, String sellerId) {
-        return new Property(
-                propertyId, sellerId, DEFAULT_ADDRESS,
-                PropertyType.SINGLE_FAMILY, PropertyUsage.PRIMARY_RESIDENCE,
-                1998, new BigDecimal("450000.00"), OwnershipStatus.FREE_AND_CLEAR,
-                3, 2, new BigDecimal("1850.00"),
-                "Original description.", Instant.now()
-        );
-    }
+  private Property existingProperty(UUID propertyId, String sellerId) {
+    return new Property(
+        propertyId,
+        sellerId,
+        DEFAULT_ADDRESS,
+        PropertyType.SINGLE_FAMILY,
+        PropertyUsage.PRIMARY_RESIDENCE,
+        1998,
+        new BigDecimal("450000.00"),
+        OwnershipStatus.FREE_AND_CLEAR,
+        3,
+        2,
+        new BigDecimal("1850.00"),
+        "Original description.",
+        Instant.now());
+  }
 }

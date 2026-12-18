@@ -3,10 +3,13 @@ package com.ai.loan.origination.system.util.web;
 import com.ai.loan.origination.system.util.exception.ForbiddenException;
 import com.ai.loan.origination.system.util.exception.InvalidInputException;
 import com.ai.loan.origination.system.util.exception.ResourceNotFoundException;
-import org.springframework.http.HttpStatus;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -14,79 +17,108 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import tools.jackson.databind.exc.InvalidFormatException;
 
-import java.util.Arrays;
-import java.util.List;
-
+/**
+ * Single {@code @RestControllerAdvice} for the whole system; maps shared exceptions to HTTP
+ * responses.
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+  private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ValidationErrorResponse> handleHttpMessageNotReadable(
-            HttpMessageNotReadableException ex) {
+  /** Handles unreadable request bodies, returning enum value hints when applicable. */
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  public ResponseEntity<ValidationErrorResponse> handleHttpMessageNotReadable(
+      HttpMessageNotReadableException ex) {
 
-        Throwable cause = ex.getCause();
-        while (cause != null && !(cause instanceof InvalidFormatException)) {
-            cause = cause.getCause();
-        }
-        if (cause instanceof InvalidFormatException ife && ife.getTargetType().isEnum()) {
-            String field = ife.getPath().isEmpty() ? "unknown" : ife.getPath().get(0).getPropertyName();
-            String validValues = String.join(", ", Arrays.stream(ife.getTargetType().getEnumConstants())
-                    .map(Object::toString)
-                    .toArray(String[]::new));
-            return ResponseEntity.badRequest()
-                    .body(new ValidationErrorResponse(400, "Bad Request",
-                            List.of(new ValidationErrorResponse.FieldViolation(field, "must be one of " + validValues))));
-        }
-
-        return ResponseEntity.badRequest()
-                .body(new ValidationErrorResponse(400, "Bad Request", List.of()));
+    Throwable cause = ex.getCause();
+    while (cause != null && !(cause instanceof InvalidFormatException)) {
+      cause = cause.getCause();
+    }
+    if (cause instanceof InvalidFormatException ife && ife.getTargetType().isEnum()) {
+      String field = ife.getPath().isEmpty() ? "unknown" : ife.getPath().get(0).getPropertyName();
+      String validValues =
+          String.join(
+              ", ",
+              Arrays.stream(ife.getTargetType().getEnumConstants())
+                  .map(Object::toString)
+                  .toArray(String[]::new));
+      return ResponseEntity.badRequest()
+          .body(
+              new ValidationErrorResponse(
+                  400,
+                  "Bad Request",
+                  List.of(
+                      new ValidationErrorResponse.FieldViolation(
+                          field, "must be one of " + validValues))));
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ValidationErrorResponse> handleMethodArgumentNotValid(
-            MethodArgumentNotValidException ex) {
+    return ResponseEntity.badRequest()
+        .body(new ValidationErrorResponse(400, "Bad Request", List.of()));
+  }
 
-        List<ValidationErrorResponse.FieldViolation> violations = ex.getBindingResult()
-                .getFieldErrors()
-                .stream()
-                .map(fe -> new ValidationErrorResponse.FieldViolation(fe.getField(), fe.getDefaultMessage()))
-                .toList();
+  /** Handles bean validation failures, collecting all field-level violations. */
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  public ResponseEntity<ValidationErrorResponse> handleMethodArgumentNotValid(
+      MethodArgumentNotValidException ex) {
 
-        return ResponseEntity.badRequest()
-                .body(new ValidationErrorResponse(400, "Bad Request", violations));
-    }
+    List<ValidationErrorResponse.FieldViolation> violations =
+        ex.getBindingResult().getFieldErrors().stream()
+            .map(
+                fe ->
+                    new ValidationErrorResponse.FieldViolation(
+                        fe.getField(),
+                        Objects.requireNonNullElse(fe.getDefaultMessage(), "invalid value")))
+            .toList();
 
-    @ExceptionHandler(ForbiddenException.class)
-    public ResponseEntity<ValidationErrorResponse> handleForbidden(ForbiddenException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(new ValidationErrorResponse(403, "Forbidden",
-                        List.of(new ValidationErrorResponse.FieldViolation("sellerId", ex.getMessage()))));
-    }
+    return ResponseEntity.badRequest()
+        .body(new ValidationErrorResponse(400, "Bad Request", violations));
+  }
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ValidationErrorResponse> handleResourceNotFound(
-            ResourceNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new ValidationErrorResponse(404, "Not Found",
-                        List.of(new ValidationErrorResponse.FieldViolation("id", ex.getMessage()))));
-    }
+  /** Handles forbidden access attempts, returning HTTP 403. */
+  @ExceptionHandler(ForbiddenException.class)
+  public ResponseEntity<ValidationErrorResponse> handleForbidden(ForbiddenException ex) {
+    return ResponseEntity.status(HttpStatus.FORBIDDEN)
+        .body(
+            new ValidationErrorResponse(
+                403,
+                "Forbidden",
+                List.of(
+                    new ValidationErrorResponse.FieldViolation(
+                        "sellerId", Objects.requireNonNullElse(ex.getMessage(), "forbidden")))));
+  }
 
-    @ExceptionHandler(InvalidInputException.class)
-    public ResponseEntity<ValidationErrorResponse> handleInvalidInputException(
-            InvalidInputException ex, HttpServletRequest request) {
+  /** Handles missing resource lookups, returning HTTP 404. */
+  @ExceptionHandler(ResourceNotFoundException.class)
+  public ResponseEntity<ValidationErrorResponse> handleResourceNotFound(
+      ResourceNotFoundException ex) {
+    return ResponseEntity.status(HttpStatus.NOT_FOUND)
+        .body(
+            new ValidationErrorResponse(
+                404,
+                "Not Found",
+                List.of(
+                    new ValidationErrorResponse.FieldViolation(
+                        "id", Objects.requireNonNullElse(ex.getMessage(), "not found")))));
+  }
 
-        log.warn("InvalidInputException at [{}] {}: {}",
-                request.getMethod(), request.getRequestURI(), ex.getMessage());
+  /** Handles domain validation failures with field-level violation details, returning HTTP 400. */
+  @ExceptionHandler(InvalidInputException.class)
+  public ResponseEntity<ValidationErrorResponse> handleInvalidInputException(
+      InvalidInputException ex, HttpServletRequest request) {
 
-        List<ValidationErrorResponse.FieldViolation> violations = ex.getErrors().stream()
-                .map(e -> new ValidationErrorResponse.FieldViolation(e.field(), e.message()))
-                .toList();
+    log.warn(
+        "InvalidInputException at [{}] {}: {}",
+        request.getMethod(),
+        request.getRequestURI(),
+        ex.getMessage());
 
-        return ResponseEntity.badRequest()
-                .body(new ValidationErrorResponse(400, "Bad Request", violations));
-    }
+    List<ValidationErrorResponse.FieldViolation> violations =
+        ex.getErrors().stream()
+            .map(e -> new ValidationErrorResponse.FieldViolation(e.field(), e.message()))
+            .toList();
 
-
+    return ResponseEntity.badRequest()
+        .body(new ValidationErrorResponse(400, "Bad Request", violations));
+  }
 }
