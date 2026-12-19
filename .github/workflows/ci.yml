@@ -25,10 +25,10 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Install gitleaks
-        run: |
-          curl -sSfL https://github.com/gitleaks/gitleaks/releases/latest/download/gitleaks_linux_x64.tar.gz \
-            | tar -xz -C /usr/local/bin gitleaks
-
       - name: Run checks
-        run: ./check.sh
+        run: ./gradlew check --console=plain
+
+      - name: Secrets scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
