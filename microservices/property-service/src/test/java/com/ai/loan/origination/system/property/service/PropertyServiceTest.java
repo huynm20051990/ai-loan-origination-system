@@ -178,8 +178,7 @@ class PropertyServiceTest {
         "The one where delete is called with a property ID and the store receives deleteById")
     void deleteDelegatesToStore() {
       UUID propertyId = UUID.randomUUID();
-      given(store.findById(propertyId))
-          .willReturn(Optional.of(existingProperty(propertyId, "seller-001")));
+      given(store.deleteById(propertyId)).willReturn(true);
 
       service.delete(propertyId);
 
@@ -196,7 +195,7 @@ class PropertyServiceTest {
         "The one where a seller requests deletion of a non-existent property ID and ResourceNotFoundException is thrown")
     void deletingNonExistentPropertyThrowsNotFound() {
       UUID nonExistentId = UUID.randomUUID();
-      given(store.findById(nonExistentId)).willReturn(Optional.empty());
+      given(store.deleteById(nonExistentId)).willReturn(false);
 
       assertThatThrownBy(() -> service.delete(nonExistentId))
           .isInstanceOf(ResourceNotFoundException.class);

@@ -17,5 +17,6 @@ public interface PropertyStore {
 
   List<Property> findBySellerId(String sellerId);
 
-  void deleteById(UUID propertyId);
+  /** Deletes the property with the given ID. Returns {@code true} if a row was removed. */
+  boolean deleteById(UUID propertyId);
 }
