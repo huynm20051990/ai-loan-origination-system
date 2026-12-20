@@ -5,6 +5,9 @@ spring.application.name: property
 
 spring.threads.virtual.enabled: true
 
+# ── OAuth2 Resource Server (JWT validation against Keycloak) ──────────────────
+spring.security.oauth2.resourceserver.jwt.issuer-uri: http://localhost:8080/realms/loan-origination
+
 # --- ADDED DB CONFIGURATION START ---
 spring.jpa:
   hibernate.ddl-auto: update
@@ -30,7 +33,9 @@ spring.config.activate.on-profile: docker
 
 server.port: 8080
 spring.datasource.url: jdbc:postgresql://loan-origination-pg:5432/${POSTGRES_DB}
-spring.jpa.hibernate.ddl-auto: validate
+spring.jpa.hibernate.ddl-auto: update
+
+spring.security.oauth2.resourceserver.jwt.jwk-set-uri: http://keycloak:8080/realms/loan-origination/protocol/openid-connect/certs
 
 management.endpoint.health.show-details: always
 management.health.db.enabled: true

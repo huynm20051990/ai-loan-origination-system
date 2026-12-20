@@ -1,0 +1,121 @@
+{
+  "realm": "loan-origination",
+  "enabled": true,
+  "displayName": "Loan Origination System",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+
+  "roles": {
+    "realm": [
+      {
+        "name": "SELLER",
+        "description": "Property seller — can list and manage properties for sale"
+      },
+      {
+        "name": "BORROWER",
+        "description": "Loan applicant — can submit and track loan applications"
+      },
+      {
+        "name": "BANKER",
+        "description": "Loan officer — can review applications and manage the origination pipeline"
+      }
+    ]
+  },
+
+  "clients": [
+    {
+      "clientId": "api-gateway",
+      "name": "API Gateway",
+      "description": "Confidential client used by the API Gateway for service-to-service calls",
+      "enabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "secret": "api-gateway-dev-secret",
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "loan-origination-ui",
+      "name": "Loan Origination UI",
+      "description": "Public client for the browser-based frontend (Authorization Code + PKCE)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+
+  "users": [
+    {
+      "username": "alice-seller",
+      "email": "alice@loan-origination.local",
+      "firstName": "Alice",
+      "lastName": "Seller",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "seller123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["SELLER"]
+    },
+    {
+      "username": "bob-borrower",
+      "email": "bob@loan-origination.local",
+      "firstName": "Bob",
+      "lastName": "Borrower",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "borrower123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["BORROWER"]
+    },
+    {
+      "username": "carol-banker",
+      "email": "carol@loan-origination.local",
+      "firstName": "Carol",
+      "lastName": "Banker",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "banker123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["BANKER"]
+    }
+  ]
+}

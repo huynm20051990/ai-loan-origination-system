@@ -3,5 +3,6 @@ pluginManagement {
 }
 
 include("microservices:property-service")
+include("spring-cloud:api-gateway")
 include("api")
 include("util")

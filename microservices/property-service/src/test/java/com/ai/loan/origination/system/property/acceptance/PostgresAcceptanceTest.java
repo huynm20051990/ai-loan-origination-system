@@ -11,6 +11,12 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * run. Using a static initializer (singleton pattern) rather than {@code @Testcontainers} prevents
  * the JUnit extension from stopping and restarting the container between subclasses, which would
  * invalidate Spring's cached application context and cause connection failures.
+ *
+ * <p>Each concrete subclass must carry {@code @Import(TestSecurityConfig.class)} directly on the
+ * class declaration (not via inheritance) so that JUnit 5 {@code @Nested} inner classes can inherit
+ * it through the enclosing-class chain. Spring traverses enclosing classes when resolving test
+ * annotations, but does NOT traverse their superclass hierarchy. {@link SecurityAcceptanceIT} does
+ * NOT extend this class — it is standalone and exercises real JWT validation.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
