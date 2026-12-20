@@ -1,0 +1,176 @@
+openapi: 3.0.3
+info:
+  title: AI Loan Origination — List Properties API
+  description: |
+    Returns all properties belonging to a given seller.
+    The list may be empty if the seller has not yet added any properties.
+    Seller isolation is deferred until authentication is implemented.
+  version: 1.0.0
+
+servers:
+  - url: /api/v1
+
+tags:
+  - name: Properties
+    description: Real estate property management
+
+paths:
+  /sellers/{sellerId}/properties:
+    get:
+      tags: [Properties]
+      summary: List all properties for a seller
+      description: |
+        Returns all properties belonging to the seller identified by `sellerId`.
+        Returns an empty array when the seller has no listed properties.
+      operationId: listSellerProperties
+      parameters:
+        - name: sellerId
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "seller-001"
+      responses:
+        "200":
+          description: List of properties (may be empty).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PropertyResponse'
+              examples:
+                two_properties:
+                  summary: Seller with two listed properties
+                  value:
+                    - propertyId: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+                      sellerId: "seller-001"
+                      address:
+                        street: "123 Maple Street"
+                        city: "Springfield"
+                        state: "IL"
+                        zip: "62701"
+                        country: "US"
+                      propertyType: "SINGLE_FAMILY"
+                      usage: "PRIMARY_RESIDENCE"
+                      yearBuilt: 1998
+                      askingPrice: "450000.00"
+                      ownershipStatus: "FREE_AND_CLEAR"
+                      bedrooms: 3
+                      bathrooms: 2
+                      squareFootage: "1850.00"
+                      description: "Well-maintained ranch on a quiet street."
+                      createdAt: "2026-11-21T10:30:00Z"
+                    - propertyId: "a1b2c3d4-0000-0000-0000-000000000001"
+                      sellerId: "seller-001"
+                      address:
+                        street: "456 Oak Avenue"
+                        city: "Chicago"
+                        state: "IL"
+                        zip: "60601"
+                        country: "US"
+                      propertyType: "CONDO"
+                      usage: "INVESTMENT"
+                      yearBuilt: 2010
+                      askingPrice: "320000.00"
+                      ownershipStatus: "MORTGAGED"
+                      bedrooms: 2
+                      bathrooms: 1
+                      squareFootage: "950.00"
+                      description: "Modern condo in the city centre."
+                      createdAt: "2026-11-25T08:00:00Z"
+                empty_list:
+                  summary: Seller with no listed properties
+                  value: []
+
+components:
+  schemas:
+
+    Address:
+      type: object
+      required: [street, city, state, zip, country]
+      properties:
+        street:
+          type: string
+          example: "123 Maple Street"
+        city:
+          type: string
+          example: "Springfield"
+        state:
+          type: string
+          example: "IL"
+        zip:
+          type: string
+          example: "62701"
+        country:
+          type: string
+          example: "US"
+
+    PropertyType:
+      type: string
+      enum:
+        - SINGLE_FAMILY
+        - CONDO
+        - MULTI_FAMILY
+        - COMMERCIAL
+      example: "SINGLE_FAMILY"
+
+    PropertyUsage:
+      type: string
+      enum:
+        - PRIMARY_RESIDENCE
+        - INVESTMENT
+      example: "PRIMARY_RESIDENCE"
+
+    OwnershipStatus:
+      type: string
+      enum:
+        - FREE_AND_CLEAR
+        - MORTGAGED
+        - INHERITED
+      example: "FREE_AND_CLEAR"
+
+    PropertyResponse:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        sellerId:
+          type: string
+          example: "seller-001"
+        address:
+          $ref: '#/components/schemas/Address'
+        propertyType:
+          $ref: '#/components/schemas/PropertyType'
+        usage:
+          $ref: '#/components/schemas/PropertyUsage'
+        yearBuilt:
+          type: integer
+          example: 1998
+        askingPrice:
+          type: string
+          format: decimal
+          description: Asking price in USD. String-encoded to preserve BigDecimal precision.
+          example: "450000.00"
+        ownershipStatus:
+          $ref: '#/components/schemas/OwnershipStatus'
+        bedrooms:
+          type: integer
+          example: 3
+        bathrooms:
+          type: integer
+          example: 2
+        squareFootage:
+          type: string
+          format: decimal
+          description: Total square footage. String-encoded to preserve BigDecimal precision.
+          example: "1850.00"
+        description:
+          type: string
+          example: "Well-maintained ranch on a quiet street."
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-11-21T10:30:00Z"

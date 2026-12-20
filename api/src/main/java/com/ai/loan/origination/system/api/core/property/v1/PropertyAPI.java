@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 
 /** REST contract for the property resource (v1). */
 @RequestMapping("/api/v1")
-public interface PropertyApi {
+public interface PropertyAPI {
 
   @PostMapping("/properties")
   @ResponseStatus(HttpStatus.CREATED)

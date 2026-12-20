@@ -4,7 +4,7 @@ import com.ai.loan.origination.system.api.core.property.dto.AddPropertyRequest;
 import com.ai.loan.origination.system.api.core.property.dto.AddressDto;
 import com.ai.loan.origination.system.api.core.property.dto.PropertyResponse;
 import com.ai.loan.origination.system.api.core.property.dto.UpdatePropertyRequest;
-import com.ai.loan.origination.system.api.core.property.v1.PropertyApi;
+import com.ai.loan.origination.system.api.core.property.v1.PropertyAPI;
 import com.ai.loan.origination.system.property.model.Address;
 import com.ai.loan.origination.system.property.model.Property;
 import com.ai.loan.origination.system.property.service.PropertyService;
@@ -12,9 +12,9 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.RestController;
 
-/** REST controller implementing the {@link PropertyApi} contract. */
+/** REST controller implementing the {@link PropertyAPI} contract. */
 @RestController
-public class PropertyController implements PropertyApi {
+public class PropertyController implements PropertyAPI {
 
   private final PropertyService service;
 

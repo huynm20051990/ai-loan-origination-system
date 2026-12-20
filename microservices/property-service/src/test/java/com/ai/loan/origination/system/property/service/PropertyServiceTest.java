@@ -151,21 +151,36 @@ class PropertyServiceTest {
   }
 
   @Nested
-  @DisplayName("Must let a seller hold multiple properties")
-  class MustLetSellerHoldMultipleProperties {
+  @DisplayName("Must return all properties belonging to the seller")
+  class MustReturnAllPropertiesBelongingToTheSeller {
 
     @Test
     @DisplayName(
-        "The one where listBySeller delegates to the store and maps properties to responses")
-    void listsBySellerDelegatesToStore() {
+        "The one where a seller with two listed properties requests their list and receives both")
+    void listsBySellerReturnsAllProperties() {
       String sellerId = "seller-001";
       given(store.findBySellerId(sellerId))
-          .willReturn(List.of(existingProperty(UUID.randomUUID(), sellerId)));
+          .willReturn(
+              List.of(
+                  existingProperty(UUID.randomUUID(), sellerId),
+                  existingProperty(UUID.randomUUID(), sellerId)));
 
       List<Property> results = service.listBySeller(sellerId);
 
-      assertThat(results).hasSize(1);
-      assertThat(results.get(0).sellerId()).isEqualTo(sellerId);
+      assertThat(results).hasSize(2);
+      assertThat(results).allMatch(p -> p.sellerId().equals(sellerId));
+    }
+
+    @Test
+    @DisplayName(
+        "The one where a seller with no listed properties requests their list and receives an empty list")
+    void listsBySellerReturnsEmptyListWhenNoProperties() {
+      String sellerId = "seller-no-props";
+      given(store.findBySellerId(sellerId)).willReturn(List.of());
+
+      List<Property> results = service.listBySeller(sellerId);
+
+      assertThat(results).isEmpty();
     }
   }
 
