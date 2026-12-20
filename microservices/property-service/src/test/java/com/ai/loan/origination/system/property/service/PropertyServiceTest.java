@@ -170,6 +170,51 @@ class PropertyServiceTest {
   }
 
   @Nested
+  @DisplayName("Must return all property fields when a valid property ID is provided")
+  class MustReturnAllPropertyFieldsWhenValidPropertyIdIsProvided {
+
+    @Test
+    @DisplayName(
+        "The one where a seller requests a property by ID and all fields are returned from the store")
+    void getByIdReturnsAllFields() {
+      UUID propertyId = UUID.randomUUID();
+      Instant createdAt = Instant.parse("2026-11-21T10:30:00Z");
+      Property stored =
+          new Property(
+              propertyId,
+              "seller-001",
+              DEFAULT_ADDRESS,
+              PropertyType.SINGLE_FAMILY,
+              PropertyUsage.PRIMARY_RESIDENCE,
+              1998,
+              new BigDecimal("450000.00"),
+              OwnershipStatus.FREE_AND_CLEAR,
+              3,
+              2,
+              new BigDecimal("1850.00"),
+              "Well-maintained ranch on a quiet street.",
+              createdAt);
+      given(store.findById(propertyId)).willReturn(Optional.of(stored));
+
+      Property result = service.getById(propertyId);
+
+      assertThat(result.propertyId()).isEqualTo(propertyId);
+      assertThat(result.sellerId()).isEqualTo("seller-001");
+      assertThat(result.address()).isEqualTo(DEFAULT_ADDRESS);
+      assertThat(result.propertyType()).isEqualTo(PropertyType.SINGLE_FAMILY);
+      assertThat(result.usage()).isEqualTo(PropertyUsage.PRIMARY_RESIDENCE);
+      assertThat(result.yearBuilt()).isEqualTo(1998);
+      assertThat(result.askingPrice()).isEqualByComparingTo("450000.00");
+      assertThat(result.ownershipStatus()).isEqualTo(OwnershipStatus.FREE_AND_CLEAR);
+      assertThat(result.bedrooms()).isEqualTo(3);
+      assertThat(result.bathrooms()).isEqualTo(2);
+      assertThat(result.squareFootage()).isEqualByComparingTo("1850.00");
+      assertThat(result.description()).isEqualTo("Well-maintained ranch on a quiet street.");
+      assertThat(result.createdAt()).isEqualTo(createdAt);
+    }
+  }
+
+  @Nested
   @DisplayName("Must permanently remove the property when deleted")
   class MustPermanentlyRemovePropertyWhenDeleted {
 
@@ -198,6 +243,17 @@ class PropertyServiceTest {
       given(store.deleteById(nonExistentId)).willReturn(false);
 
       assertThatThrownBy(() -> service.delete(nonExistentId))
+          .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName(
+        "The one where a seller requests a non-existent property ID and ResourceNotFoundException is thrown")
+    void getByIdNonExistentPropertyThrowsNotFound() {
+      UUID nonExistentId = UUID.randomUUID();
+      given(store.findById(nonExistentId)).willReturn(Optional.empty());
+
+      assertThatThrownBy(() -> service.getById(nonExistentId))
           .isInstanceOf(ResourceNotFoundException.class);
     }
   }

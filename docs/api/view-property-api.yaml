@@ -1,0 +1,180 @@
+openapi: 3.0.3
+info:
+  title: AI Loan Origination — View Property API
+  description: |
+    Adds the GET operation for retrieving a real estate property by ID.
+    A seller may retrieve the full details of any property that exists in the system.
+    Ownership restriction is deferred until authentication is implemented.
+  version: 1.0.0
+
+servers:
+  - url: /api/v1
+
+tags:
+  - name: Properties
+    description: Real estate property management
+
+paths:
+  /properties/{propertyId}:
+    get:
+      tags: [Properties]
+      summary: Get a real estate property by ID
+      description: |
+        Returns the full details of the property with the given ID.
+        Returns 404 if no property with that ID exists.
+      operationId: getProperty
+      parameters:
+        - name: propertyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+      responses:
+        "200":
+          description: Property found — full details returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyResponse'
+              examples:
+                found:
+                  summary: Existing property returned
+                  value:
+                    propertyId: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+                    sellerId: "seller-001"
+                    address:
+                      street: "123 Maple Street"
+                      city: "Springfield"
+                      state: "IL"
+                      zip: "62701"
+                      country: "US"
+                    propertyType: "SINGLE_FAMILY"
+                    usage: "PRIMARY_RESIDENCE"
+                    yearBuilt: 1998
+                    askingPrice: "450000.00"
+                    ownershipStatus: "FREE_AND_CLEAR"
+                    bedrooms: 3
+                    bathrooms: 2
+                    squareFootage: "1850.00"
+                    description: "Well-maintained ranch on a quiet street."
+                    createdAt: "2026-11-21T10:30:00Z"
+        "404":
+          description: Property not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: Non-existent property ID
+                  value:
+                    status: 404
+                    error: "Not Found"
+                    message: "Property d290f1ee-6c54-4b01-90e6-d701748f0851 not found"
+
+components:
+  schemas:
+
+    Address:
+      type: object
+      required: [street, city, state, zip, country]
+      properties:
+        street:
+          type: string
+          example: "123 Maple Street"
+        city:
+          type: string
+          example: "Springfield"
+        state:
+          type: string
+          example: "IL"
+        zip:
+          type: string
+          example: "62701"
+        country:
+          type: string
+          example: "US"
+
+    PropertyType:
+      type: string
+      enum:
+        - SINGLE_FAMILY
+        - CONDO
+        - MULTI_FAMILY
+        - COMMERCIAL
+      example: "SINGLE_FAMILY"
+
+    PropertyUsage:
+      type: string
+      enum:
+        - PRIMARY_RESIDENCE
+        - INVESTMENT
+      example: "PRIMARY_RESIDENCE"
+
+    OwnershipStatus:
+      type: string
+      enum:
+        - FREE_AND_CLEAR
+        - MORTGAGED
+        - INHERITED
+      example: "FREE_AND_CLEAR"
+
+    PropertyResponse:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        sellerId:
+          type: string
+          example: "seller-001"
+        address:
+          $ref: '#/components/schemas/Address'
+        propertyType:
+          $ref: '#/components/schemas/PropertyType'
+        usage:
+          $ref: '#/components/schemas/PropertyUsage'
+        yearBuilt:
+          type: integer
+          example: 1998
+        askingPrice:
+          type: string
+          format: decimal
+          description: Asking price in USD. String-encoded to preserve BigDecimal precision.
+          example: "450000.00"
+        ownershipStatus:
+          $ref: '#/components/schemas/OwnershipStatus'
+        bedrooms:
+          type: integer
+          example: 3
+        bathrooms:
+          type: integer
+          example: 2
+        squareFootage:
+          type: string
+          format: decimal
+          description: Total square footage. String-encoded to preserve BigDecimal precision.
+          example: "1850.00"
+        description:
+          type: string
+          example: "Well-maintained ranch on a quiet street."
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-11-21T10:30:00Z"
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 404
+        error:
+          type: string
+          example: "Not Found"
+        message:
+          type: string
+          example: "Property d290f1ee-6c54-4b01-90e6-d701748f0851 not found"
