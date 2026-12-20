@@ -51,8 +51,8 @@ class PropertyStoreImpl implements PropertyStore {
   }
 
   @Override
-  public void deleteById(UUID propertyId) {
-    jpaRepository.deleteById(propertyId);
+  public boolean deleteById(UUID propertyId) {
+    return jpaRepository.deletePropertyById(propertyId) > 0;
   }
 
   private Property toProperty(PropertyEntity e) {

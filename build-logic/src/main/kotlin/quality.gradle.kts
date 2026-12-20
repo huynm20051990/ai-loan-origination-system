@@ -17,7 +17,7 @@ dependencies {
 
 spotless {
     java {
-        googleJavaFormat()
+        googleJavaFormat().formatJavadoc(true)
         removeUnusedImports()
     }
 }

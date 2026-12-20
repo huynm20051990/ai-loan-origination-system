@@ -2,11 +2,16 @@ package com.ai.loan.origination.system.property.acceptance;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -278,12 +283,16 @@ class AddPropertyAcceptanceIT extends PostgresAcceptanceTest {
   @DisplayName("Must reject a year built that is in the future")
   class MustRejectFutureYearBuilt {
 
+    static Stream<Arguments> yearBuiltBoundaries() {
+      int currentYear = LocalDate.now(ZoneId.systemDefault()).getYear();
+      return Stream.of(
+          Arguments.of(1920, 201),
+          Arguments.of(currentYear, 201),
+          Arguments.of(currentYear + 1, 400));
+    }
+
     @ParameterizedTest(name = "The one where year built {0} results in status {1}")
-    @CsvSource({
-      "1920, 201",
-      "2026, 201",
-      "2027, 400",
-    })
+    @MethodSource("yearBuiltBoundaries")
     void yearBuiltBoundaries(int yearBuilt, int expectedStatus) {
       assertThat(postWithYearBuilt(yearBuilt)).hasStatus(expectedStatus);
     }

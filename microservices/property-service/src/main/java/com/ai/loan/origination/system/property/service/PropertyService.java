@@ -12,9 +12,11 @@ import com.ai.loan.origination.system.util.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Business logic for managing property listings. */
 @Service
@@ -113,15 +115,15 @@ public class PropertyService {
   }
 
   /** Permanently removes the property with the given ID from the system. */
+  @Transactional
   public void delete(UUID propertyId) {
-    if (store.findById(propertyId).isEmpty()) {
+    if (!store.deleteById(propertyId)) {
       throw new ResourceNotFoundException("Property " + propertyId + " not found");
     }
-    store.deleteById(propertyId);
   }
 
-  private void validateYearBuilt(int yearBuilt) {
-    if (yearBuilt > LocalDate.now().getYear()) {
+  private void validateYearBuilt(Integer yearBuilt) {
+    if (yearBuilt > LocalDate.now(ZoneId.systemDefault()).getYear()) {
       throw new InvalidInputException(
           "Year built must not be in the future",
           List.of(new InvalidInputException.FieldError("yearBuilt", "must not be in the future")));

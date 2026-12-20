@@ -16,7 +16,7 @@ import java.util.UUID;
 /** JPA entity mapping to the {@code properties} table. */
 @Entity
 @Table(name = "properties")
-public class PropertyEntity {
+class PropertyEntity {
 
   @Id private UUID id;
 
