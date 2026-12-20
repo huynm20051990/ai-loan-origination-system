@@ -1,0 +1,14 @@
+spring:
+  main:
+    # Allows TestSecurityConfig to override the production securityFilterChain bean
+    # so the permissive test chain replaces it rather than creating a second chain
+    # (Spring Security 7 throws UnreachableFilterChainException on two overlapping chains).
+    allow-bean-definition-overriding: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Placeholder JWK Set URI — the decoder is never invoked because TestSecurityConfig
+          # bypasses auth for contract tests. SecurityAcceptanceIT overrides this via
+          # @DynamicPropertySource with the real Keycloak container's JWKS URL.
+          jwk-set-uri: http://localhost:0/jwks

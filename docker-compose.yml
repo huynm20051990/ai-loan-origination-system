@@ -3,6 +3,71 @@ networks:
     name: ai-loan-origination-system
 
 services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2
+    container_name: ai-loan-origination-system-keycloak
+    command: start-dev --import-realm
+    mem_limit: 768m
+    environment:
+      - KC_BOOTSTRAP_ADMIN_USERNAME=${KC_ADMIN_USR}
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=${KC_ADMIN_PWD}
+      - KC_DB=postgres
+      - KC_DB_URL=jdbc:postgresql://keycloak-pg:5432/${KC_KEYCLOAK_DB}
+      - KC_DB_USERNAME=${KC_KEYCLOAK_USR}
+      - KC_DB_PASSWORD=${KC_KEYCLOAK_PWD}
+      - KC_HOSTNAME_STRICT=false
+      - KC_HTTP_ENABLED=true
+      - KC_HEALTH_ENABLED=true
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import
+    ports:
+      - "8080:8080"
+    depends_on:
+      keycloak-pg:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && echo -e 'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q UP <&3" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  keycloak-pg:
+    image: postgres:16-alpine
+    container_name: ai-loan-origination-system-keycloak-pg
+    mem_limit: 256m
+    environment:
+      - POSTGRES_DB=${KC_KEYCLOAK_DB}
+      - POSTGRES_USER=${KC_KEYCLOAK_USR}
+      - POSTGRES_PASSWORD=${KC_KEYCLOAK_PWD}
+    volumes:
+      - keycloak-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${KC_KEYCLOAK_USR} -d ${KC_KEYCLOAK_DB}" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: spring-cloud/api-gateway/Dockerfile
+    image: ai-loan-origination-system/api-gateway
+    mem_limit: 512m
+    container_name: ai-loan-origination-system-api-gateway
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_CONFIG_LOCATION=file:/config-repo/api-gateway.yml
+    volumes:
+      - $PWD/config-repo:/config-repo
+    ports:
+      - "8081:8080"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      property-service:
+        condition: service_healthy
+
   property-service:
     build:
       context: .
@@ -21,6 +86,12 @@ services:
     depends_on:
       loan-origination-pg:
         condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080 && echo -e 'GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q UP <&3" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   loan-origination-pg:
     image: pgvector/pgvector:pg16
@@ -42,4 +113,5 @@ services:
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USR} -d ${POSTGRES_DB}" ]
 
-
+volumes:
+  keycloak-pg-data:

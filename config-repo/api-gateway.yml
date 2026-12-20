@@ -1,0 +1,51 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: api-gateway
+  threads:
+    virtual:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8080/realms/loan-origination
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+          - id: property-service
+            uri: http://localhost:7004
+            predicates:
+              - Path=/api/v1/**
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://keycloak:8080/realms/loan-origination/protocol/openid-connect/certs
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+          - id: property-service
+            uri: http://property-service:8080
+            predicates:
+              - Path=/api/v1/**
+
+server:
+  port: 8080
+
+management:
+  endpoint:
+    health:
+      show-details: always

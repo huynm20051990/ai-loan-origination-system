@@ -8,11 +8,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** Acceptance tests for the View Real Estate Property feature (US-PROP-004). */
+@Import(TestSecurityConfig.class)
 @DisplayName("View Real Estate Property")
 class ViewPropertyAcceptanceIT extends PostgresAcceptanceTest {
 
