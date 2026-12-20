@@ -14,6 +14,7 @@ import com.ai.loan.origination.system.property.model.Property;
 import com.ai.loan.origination.system.property.repository.PropertyStore;
 import com.ai.loan.origination.system.util.exception.ForbiddenException;
 import com.ai.loan.origination.system.util.exception.InvalidInputException;
+import com.ai.loan.origination.system.util.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -165,6 +166,40 @@ class PropertyServiceTest {
 
       assertThat(results).hasSize(1);
       assertThat(results.get(0).sellerId()).isEqualTo(sellerId);
+    }
+  }
+
+  @Nested
+  @DisplayName("Must permanently remove the property when deleted")
+  class MustPermanentlyRemovePropertyWhenDeleted {
+
+    @Test
+    @DisplayName(
+        "The one where delete is called with a property ID and the store receives deleteById")
+    void deleteDelegatesToStore() {
+      UUID propertyId = UUID.randomUUID();
+      given(store.findById(propertyId))
+          .willReturn(Optional.of(existingProperty(propertyId, "seller-001")));
+
+      service.delete(propertyId);
+
+      verify(store).deleteById(propertyId);
+    }
+  }
+
+  @Nested
+  @DisplayName("Must return 404 when the property does not exist")
+  class MustReturn404WhenPropertyDoesNotExist {
+
+    @Test
+    @DisplayName(
+        "The one where a seller requests deletion of a non-existent property ID and ResourceNotFoundException is thrown")
+    void deletingNonExistentPropertyThrowsNotFound() {
+      UUID nonExistentId = UUID.randomUUID();
+      given(store.findById(nonExistentId)).willReturn(Optional.empty());
+
+      assertThatThrownBy(() -> service.delete(nonExistentId))
+          .isInstanceOf(ResourceNotFoundException.class);
     }
   }
 

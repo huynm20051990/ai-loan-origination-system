@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,6 +31,13 @@ public interface PropertyApi {
       @RequestHeader("X-Seller-Id") String sellerId,
       @RequestBody @Valid UpdatePropertyRequest request);
 
+  @GetMapping("/properties/{propertyId}")
+  PropertyResponse getProperty(@PathVariable UUID propertyId);
+
   @GetMapping("/sellers/{sellerId}/properties")
   List<PropertyResponse> listSellerProperties(@PathVariable String sellerId);
+
+  @DeleteMapping("/properties/{propertyId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deleteProperty(@PathVariable UUID propertyId);
 }

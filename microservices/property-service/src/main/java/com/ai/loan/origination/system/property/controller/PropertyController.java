@@ -61,8 +61,18 @@ public class PropertyController implements PropertyApi {
   }
 
   @Override
+  public PropertyResponse getProperty(UUID propertyId) {
+    return toResponse(service.getById(propertyId));
+  }
+
+  @Override
   public List<PropertyResponse> listSellerProperties(String sellerId) {
     return service.listBySeller(sellerId).stream().map(this::toResponse).toList();
+  }
+
+  @Override
+  public void deleteProperty(UUID propertyId) {
+    service.delete(propertyId);
   }
 
   private Address toAddress(AddressDto dto) {
