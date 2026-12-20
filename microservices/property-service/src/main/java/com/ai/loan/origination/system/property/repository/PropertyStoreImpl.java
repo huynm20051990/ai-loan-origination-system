@@ -50,6 +50,11 @@ class PropertyStoreImpl implements PropertyStore {
     return jpaRepository.findBySellerId(sellerId).stream().map(this::toProperty).toList();
   }
 
+  @Override
+  public void deleteById(UUID propertyId) {
+    jpaRepository.deleteById(propertyId);
+  }
+
   private Property toProperty(PropertyEntity e) {
     return new Property(
         e.getId(),

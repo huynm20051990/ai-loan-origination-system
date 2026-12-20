@@ -16,4 +16,6 @@ public interface PropertyStore {
   Optional<Property> findById(UUID propertyId);
 
   List<Property> findBySellerId(String sellerId);
+
+  void deleteById(UUID propertyId);
 }

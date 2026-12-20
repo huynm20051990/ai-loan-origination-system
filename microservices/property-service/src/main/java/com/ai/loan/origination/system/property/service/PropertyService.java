@@ -105,6 +105,21 @@ public class PropertyService {
     return store.findBySellerId(sellerId);
   }
 
+  /** Returns the property with the given ID, or throws {@link ResourceNotFoundException}. */
+  public Property getById(UUID propertyId) {
+    return store
+        .findById(propertyId)
+        .orElseThrow(() -> new ResourceNotFoundException("Property " + propertyId + " not found"));
+  }
+
+  /** Permanently removes the property with the given ID from the system. */
+  public void delete(UUID propertyId) {
+    if (store.findById(propertyId).isEmpty()) {
+      throw new ResourceNotFoundException("Property " + propertyId + " not found");
+    }
+    store.deleteById(propertyId);
+  }
+
   private void validateYearBuilt(int yearBuilt) {
     if (yearBuilt > LocalDate.now().getYear()) {
       throw new InvalidInputException(
