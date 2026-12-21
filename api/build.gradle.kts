@@ -21,5 +21,6 @@ dependencies {
     implementation(platform("org.springframework.boot:spring-boot-dependencies:$springBootVersion"))
     compileOnly("org.springframework:spring-web")
     compileOnly("jakarta.validation:jakarta.validation-api")
+    compileOnly("jakarta.annotation:jakarta.annotation-api")
     testImplementation("org.springframework.boot:spring-boot-starter-test")
 }
