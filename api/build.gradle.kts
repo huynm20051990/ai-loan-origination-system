@@ -22,5 +22,6 @@ dependencies {
     compileOnly("org.springframework:spring-web")
     compileOnly("jakarta.validation:jakarta.validation-api")
     compileOnly("jakarta.annotation:jakarta.annotation-api")
+    compileOnly("com.fasterxml.jackson.core:jackson-annotations")
     testImplementation("org.springframework.boot:spring-boot-starter-test")
 }

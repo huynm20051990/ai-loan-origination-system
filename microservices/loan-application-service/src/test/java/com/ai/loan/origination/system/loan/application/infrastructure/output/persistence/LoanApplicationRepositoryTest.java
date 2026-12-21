@@ -67,6 +67,7 @@ class LoanApplicationRepositoryTest {
   void savePortPersistsApplicationToDatabase() {
     LoanApplication application =
         new LoanApplication(
+            "test-borrower-id",
             "Jane Doe",
             "jane@example.com",
             null,
@@ -103,7 +104,8 @@ class LoanApplicationRepositoryTest {
     return Stream.of(
         Arguments.of(ApplicationStatus.SUBMITTED, true),
         Arguments.of(ApplicationStatus.ASSESSING, true),
-        Arguments.of(ApplicationStatus.CONDITIONALLY_APPROVED, true),
+        Arguments.of(ApplicationStatus.PENDING_APPROVAL, true),
+        Arguments.of(ApplicationStatus.INELIGIBLE, false),
         Arguments.of(ApplicationStatus.APPROVED, false),
         Arguments.of(ApplicationStatus.DENIED, false),
         Arguments.of(ApplicationStatus.CLOSED, false));
@@ -113,7 +115,8 @@ class LoanApplicationRepositoryTest {
       UUID id, String borrowerSsn, UUID propertyId, ApplicationStatus status) {
     return new LoanApplicationEntity(
         id,
-        UUID.randomUUID(),
+        "APP-2026-A3F1C8",
+        "test-borrower-id",
         "Jane Doe",
         "jane@example.com",
         null,

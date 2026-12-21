@@ -4,7 +4,7 @@ import java.util.UUID;
 
 /**
  * Outbound port for checking whether a borrower already has an active loan application for a
- * property. Active statuses are: SUBMITTED, ASSESSING, CONDITIONALLY_APPROVED.
+ * property. Active statuses are: SUBMITTED, ASSESSING, PENDING_APPROVAL.
  */
 @FunctionalInterface
 public interface ActiveApplicationCheckPort {

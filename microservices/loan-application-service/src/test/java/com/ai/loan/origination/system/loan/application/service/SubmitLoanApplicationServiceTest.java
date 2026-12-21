@@ -3,10 +3,10 @@ package com.ai.loan.origination.system.loan.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ai.loan.origination.system.api.core.loan.application.dto.ApplicationStatus;
-import com.ai.loan.origination.system.api.core.loan.application.dto.SubmitLoanApplicationRequest;
+import com.ai.loan.origination.system.loan.application.application.port.input.SubmitLoanApplicationCommand;
 import com.ai.loan.origination.system.loan.application.application.service.SubmitLoanApplicationService;
 import com.ai.loan.origination.system.loan.application.domain.model.LoanApplication;
+import com.ai.loan.origination.system.loan.application.domain.model.LoanApplicationStatus;
 import com.ai.loan.origination.system.util.exception.ConflictException;
 import com.ai.loan.origination.system.util.exception.InvalidInputException;
 import com.ai.loan.origination.system.util.exception.ResourceNotFoundException;
@@ -40,7 +40,7 @@ class SubmitLoanApplicationServiceTest {
     var serviceWithCapture =
         new SubmitLoanApplicationService(propertyId -> true, (ssn, pid) -> false, saved::add);
     var request =
-        new SubmitLoanApplicationRequest(
+        new SubmitLoanApplicationCommand(
             "Jane Doe",
             "jane@example.com",
             null,
@@ -50,19 +50,18 @@ class SubmitLoanApplicationServiceTest {
             new BigDecimal("350000.00"),
             null);
 
-    serviceWithCapture.submit(request);
+    serviceWithCapture.submit(request, "borrower-id");
 
     assertThat(saved).hasSize(1);
-    assertThat(saved.get(0).getStatus()).isEqualTo(ApplicationStatus.SUBMITTED);
+    assertThat(saved.get(0).getStatus()).isEqualTo(LoanApplicationStatus.SUBMITTED);
   }
 
   @Test
   @DisplayName(
-      "The one where two applications are submitted — each receives a distinct UUID application"
-          + " number")
+      "The one where two applications are submitted — each receives a distinct application number")
   void twoApplicationsGetDistinctApplicationNumbers() {
     var request1 =
-        new SubmitLoanApplicationRequest(
+        new SubmitLoanApplicationCommand(
             "Alice Smith",
             "alice@example.com",
             null,
@@ -72,7 +71,7 @@ class SubmitLoanApplicationServiceTest {
             new BigDecimal("200000.00"),
             null);
     var request2 =
-        new SubmitLoanApplicationRequest(
+        new SubmitLoanApplicationCommand(
             "Bob Jones",
             "bob@example.com",
             null,
@@ -82,10 +81,10 @@ class SubmitLoanApplicationServiceTest {
             new BigDecimal("300000.00"),
             null);
 
-    var r1 = service.submit(request1);
-    var r2 = service.submit(request2);
+    var r1 = service.submit(request1, "borrower-id");
+    var r2 = service.submit(request2, "borrower-id");
 
-    assertThat(r1.applicationNumber()).isNotEqualTo(r2.applicationNumber());
+    assertThat(r1.getApplicationNumber()).isNotEqualTo(r2.getApplicationNumber());
   }
 
   @Test
@@ -94,7 +93,7 @@ class SubmitLoanApplicationServiceTest {
           + " InvalidInputException on dateOfBirth")
   void rejectsBorrowerUnder18() {
     var request =
-        new SubmitLoanApplicationRequest(
+        new SubmitLoanApplicationCommand(
             "Jane Doe",
             "jane@example.com",
             null,
@@ -104,7 +103,7 @@ class SubmitLoanApplicationServiceTest {
             new BigDecimal("350000.00"),
             null);
 
-    assertThatThrownBy(() -> service.submit(request))
+    assertThatThrownBy(() -> service.submit(request, "borrower-id"))
         .isInstanceOf(InvalidInputException.class)
         .hasMessageContaining("18");
   }
@@ -114,7 +113,7 @@ class SubmitLoanApplicationServiceTest {
   void acceptsBorrowerWhoTurns18Today() {
     LocalDate exactly18Today = LocalDate.now(ZoneOffset.UTC).minusYears(18);
     var request =
-        new SubmitLoanApplicationRequest(
+        new SubmitLoanApplicationCommand(
             "Jane Doe",
             "jane@example.com",
             null,
@@ -124,9 +123,9 @@ class SubmitLoanApplicationServiceTest {
             new BigDecimal("350000.00"),
             null);
 
-    var response = service.submit(request);
+    var response = service.submit(request, "borrower-id");
 
-    assertThat(response.status()).isEqualTo(ApplicationStatus.SUBMITTED);
+    assertThat(response.getStatus()).isEqualTo(LoanApplicationStatus.SUBMITTED);
   }
 
   @Test
@@ -137,7 +136,7 @@ class SubmitLoanApplicationServiceTest {
     var serviceWithNoProperties =
         new SubmitLoanApplicationService(propertyId -> false, (ssn, pid) -> false, app -> {});
     var request =
-        new SubmitLoanApplicationRequest(
+        new SubmitLoanApplicationCommand(
             "Jane Doe",
             "jane@example.com",
             null,
@@ -147,7 +146,7 @@ class SubmitLoanApplicationServiceTest {
             new BigDecimal("350000.00"),
             null);
 
-    assertThatThrownBy(() -> serviceWithNoProperties.submit(request))
+    assertThatThrownBy(() -> serviceWithNoProperties.submit(request, "borrower-id"))
         .isInstanceOf(ResourceNotFoundException.class);
   }
 
@@ -159,7 +158,7 @@ class SubmitLoanApplicationServiceTest {
     var serviceWithActiveApp =
         new SubmitLoanApplicationService(propertyId -> true, (ssn, pid) -> true, app -> {});
     var request =
-        new SubmitLoanApplicationRequest(
+        new SubmitLoanApplicationCommand(
             "Jane Doe",
             "jane@example.com",
             null,
@@ -169,7 +168,7 @@ class SubmitLoanApplicationServiceTest {
             new BigDecimal("350000.00"),
             null);
 
-    assertThatThrownBy(() -> serviceWithActiveApp.submit(request))
+    assertThatThrownBy(() -> serviceWithActiveApp.submit(request, "borrower-id"))
         .isInstanceOf(ConflictException.class);
   }
 }

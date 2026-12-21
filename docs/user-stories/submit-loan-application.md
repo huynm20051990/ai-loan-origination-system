@@ -49,7 +49,7 @@
 - Credit score checks and automated underwriting
 - Co-borrower support
 - Application editing after `SUBMITTED` status
-- `CONDITIONALLY_APPROVED`, `CLOSED`, and post-approval workflows
+- `PENDING_APPROVAL`, `CLOSED`, and post-approval workflows
 
 ---
 
@@ -57,8 +57,9 @@
 
 - Application number must be unique across the system.
 - SSN must be treated as sensitive data — masked in all API responses after submission.
-- Status transitions: `SUBMITTED` → `ASSESSING` → `CONDITIONALLY_APPROVED` → `APPROVED` → `CLOSED`
-  - `DENIED` can occur at the `ASSESSING` or `CONDITIONALLY_APPROVED` stage
+- Status transitions: `SUBMITTED` → `ASSESSING` → `PENDING_APPROVAL` or `INELIGIBLE` → `APPROVED` or `DENIED` → `CLOSED`
+  - `INELIGIBLE`: failed evaluation criteria (no further banker action)
+  - `DENIED`: banker rejects an eligible application at the `PENDING_APPROVAL` stage
 
 ---
 

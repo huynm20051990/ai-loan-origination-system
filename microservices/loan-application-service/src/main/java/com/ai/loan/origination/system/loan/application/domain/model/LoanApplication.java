@@ -1,6 +1,5 @@
 package com.ai.loan.origination.system.loan.application.domain.model;
 
-import com.ai.loan.origination.system.api.core.loan.application.dto.ApplicationStatus;
 import com.ai.loan.origination.system.util.exception.InvalidInputException;
 import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
@@ -14,7 +13,8 @@ import java.util.UUID;
 public class LoanApplication {
 
   private final UUID id;
-  private final UUID applicationNumber;
+  private final String applicationNumber;
+  private final String borrowerId;
   private final String fullName;
   private final String email;
   @Nullable private final String phone;
@@ -24,11 +24,12 @@ public class LoanApplication {
   private final UUID propertyId;
   private final BigDecimal loanAmount;
   @Nullable private final String loanPurpose;
-  private final ApplicationStatus status;
+  private final LoanApplicationStatus status;
   private final LocalDateTime createdAt;
 
   /** Creates a new loan application in SUBMITTED status. */
   public LoanApplication(
+      String borrowerId,
       String fullName,
       String email,
       @Nullable String phone,
@@ -45,7 +46,8 @@ public class LoanApplication {
                   "dateOfBirth", "Borrower must be at least 18 years old at submission time")));
     }
     this.id = UUID.randomUUID();
-    this.applicationNumber = UUID.randomUUID();
+    this.applicationNumber = generateApplicationNumber();
+    this.borrowerId = borrowerId;
     this.fullName = fullName;
     this.email = email;
     this.phone = phone;
@@ -55,8 +57,75 @@ public class LoanApplication {
     this.propertyId = propertyId;
     this.loanAmount = loanAmount;
     this.loanPurpose = loanPurpose;
-    this.status = ApplicationStatus.SUBMITTED;
+    this.status = LoanApplicationStatus.SUBMITTED;
     this.createdAt = LocalDateTime.now(ZoneOffset.UTC);
+  }
+
+  /** Reconstitutes a LoanApplication from persisted data, bypassing creation-time validation. */
+  public static LoanApplication reconstitute(
+      UUID id,
+      String applicationNumber,
+      String fullName,
+      String email,
+      @Nullable String phone,
+      LocalDate dateOfBirth,
+      String maskedSsn,
+      String borrowerId,
+      UUID propertyId,
+      BigDecimal loanAmount,
+      @Nullable String loanPurpose,
+      LoanApplicationStatus status,
+      LocalDateTime createdAt) {
+    return new LoanApplication(
+        id,
+        applicationNumber,
+        borrowerId,
+        fullName,
+        email,
+        phone,
+        dateOfBirth,
+        maskedSsn,
+        propertyId,
+        loanAmount,
+        loanPurpose,
+        status,
+        createdAt);
+  }
+
+  private LoanApplication(
+      UUID id,
+      String applicationNumber,
+      String borrowerId,
+      String fullName,
+      String email,
+      @Nullable String phone,
+      LocalDate dateOfBirth,
+      String maskedSsn,
+      UUID propertyId,
+      BigDecimal loanAmount,
+      @Nullable String loanPurpose,
+      LoanApplicationStatus status,
+      LocalDateTime createdAt) {
+    this.id = id;
+    this.applicationNumber = applicationNumber;
+    this.borrowerId = borrowerId;
+    this.fullName = fullName;
+    this.email = email;
+    this.phone = phone;
+    this.dateOfBirth = dateOfBirth;
+    this.ssn = maskedSsn;
+    this.maskedSsn = maskedSsn;
+    this.propertyId = propertyId;
+    this.loanAmount = loanAmount;
+    this.loanPurpose = loanPurpose;
+    this.status = status;
+    this.createdAt = createdAt;
+  }
+
+  private static String generateApplicationNumber() {
+    int year = LocalDate.now(ZoneOffset.UTC).getYear();
+    String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
+    return "APP-" + year + "-" + suffix;
   }
 
   private static String maskSsn(String ssn) {
@@ -68,9 +137,14 @@ public class LoanApplication {
     return id;
   }
 
-  /** Returns the unique application number. */
-  public UUID getApplicationNumber() {
+  /** Returns the unique application number (e.g. APP-2026-A3F1C8). */
+  public String getApplicationNumber() {
     return applicationNumber;
+  }
+
+  /** Returns the borrower's identity — the JWT subject UUID from submission time. */
+  public String getBorrowerId() {
+    return borrowerId;
   }
 
   /** Returns the borrower's full name. */
@@ -121,7 +195,7 @@ public class LoanApplication {
   }
 
   /** Returns the current status of the application. */
-  public ApplicationStatus getStatus() {
+  public LoanApplicationStatus getStatus() {
     return status;
   }
 
