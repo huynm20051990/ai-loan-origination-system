@@ -28,7 +28,7 @@ paths:
           - any required field is missing or invalid
           - the referenced property does not exist
           - the borrower already has an active application (SUBMITTED, ASSESSING,
-            or CONDITIONALLY_APPROVED) for the same property
+            or PENDING_APPROVAL) for the same property
           - the borrower is under 18 years old at submission time
       operationId: submitLoanApplication
       requestBody:
@@ -70,7 +70,7 @@ paths:
                   summary: Application created
                   value:
                     id: "550e8400-e29b-41d4-a716-446655440000"
-                    applicationNumber: "a3f1c820-9b44-4d2e-b5e7-1234567890ab"
+                    applicationNumber: "APP-2026-A3F1C8"
                     fullName: "Jane Doe"
                     email: "jane@example.com"
                     phone: "+1-555-234-5678"
@@ -79,7 +79,9 @@ paths:
                     propertyId: "d290f1ee-6c54-4b01-90e6-d701748f0851"
                     loanAmount: "350000.00"
                     loanPurpose: "Purchase primary residence"
-                    status: "SUBMITTED"
+                    status:
+                      value: "SUBMITTED"
+                      displayName: "Submitted"
                     createdAt: "2026-12-21T10:30:00Z"
         "400":
           description: Validation failure
@@ -251,9 +253,8 @@ components:
           example: "550e8400-e29b-41d4-a716-446655440000"
         applicationNumber:
           type: string
-          format: uuid
-          description: Unique UUID generated on successful submission.
-          example: "a3f1c820-9b44-4d2e-b5e7-1234567890ab"
+          description: Unique application number generated on successful submission (e.g. APP-2026-A3F1C8).
+          example: "APP-2026-A3F1C8"
         fullName:
           type: string
           example: "Jane Doe"
@@ -291,15 +292,23 @@ components:
           example: "2026-12-21T10:30:00Z"
 
     ApplicationStatus:
-      type: string
-      enum:
-        - SUBMITTED
-        - ASSESSING
-        - CONDITIONALLY_APPROVED
-        - APPROVED
-        - DENIED
-        - CLOSED
-      example: "SUBMITTED"
+      type: object
+      properties:
+        value:
+          type: string
+          enum:
+            - SUBMITTED
+            - ASSESSING
+            - INELIGIBLE
+            - PENDING_APPROVAL
+            - APPROVED
+            - DENIED
+            - CLOSED
+          example: "SUBMITTED"
+        displayName:
+          type: string
+          description: Human-readable label suitable for display in a UI.
+          example: "Under Review"
 
     ValidationErrorResponse:
       type: object

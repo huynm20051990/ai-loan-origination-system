@@ -1,0 +1,200 @@
+openapi: 3.0.3
+info:
+  title: AI Loan Origination — View Loan Application API
+  description: |
+    Allows an authenticated borrower to retrieve the full detail of a loan
+    application they submitted. Access is restricted to the application owner —
+    identified by matching the JWT subject against the borrowerId stored at
+    submission time.
+  version: 1.0.0
+
+servers:
+  - url: /api/v1
+
+tags:
+  - name: Loan Applications
+    description: Loan application retrieval
+
+paths:
+  /loan-applications/{id}:
+    get:
+      tags: [Loan Applications]
+      summary: Get a loan application by id
+      description: |
+        Returns the full detail of a loan application owned by the authenticated borrower.
+        The id is the internal primary key UUID assigned at submission time.
+        - Returns 403 if the application exists but belongs to a different borrower.
+        - Returns 404 if no application with the given id exists.
+        - SSN is always masked in the response (last 4 digits only).
+      operationId: getLoanApplication
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Internal primary key UUID of the loan application.
+          schema:
+            type: string
+            format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        "200":
+          description: Loan application found and owned by the authenticated borrower
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplicationResponse'
+              examples:
+                full_application:
+                  summary: Application with all fields populated
+                  value:
+                    id: "550e8400-e29b-41d4-a716-446655440000"
+                    applicationNumber: "APP-2026-A3F1C8"
+                    fullName: "Jane Doe"
+                    email: "jane@example.com"
+                    phone: "+1-555-234-5678"
+                    dateOfBirth: "1985-03-15"
+                    ssn: "***-**-6789"
+                    propertyId: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+                    loanAmount: "350000.00"
+                    loanPurpose: "Purchase primary residence"
+                    status:
+                      value: "SUBMITTED"
+                      displayName: "Submitted"
+                    createdAt: "2026-12-21T10:30:00Z"
+                minimal_application:
+                  summary: Application with optional fields absent
+                  value:
+                    id: "550e8400-e29b-41d4-a716-446655440000"
+                    applicationNumber: "APP-2026-B7D2F1"
+                    fullName: "Jane Doe"
+                    email: "jane@example.com"
+                    phone: null
+                    dateOfBirth: "1985-03-15"
+                    ssn: "***-**-6789"
+                    propertyId: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+                    loanAmount: "350000.00"
+                    loanPurpose: null
+                    status:
+                      value: "ASSESSING"
+                      displayName: "Under Review"
+                    createdAt: "2026-12-21T10:30:00Z"
+        "403":
+          description: Application exists but belongs to a different borrower
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Borrower does not own this application
+                  value:
+                    status: 403
+                    error: "Forbidden"
+                    message: "Access denied"
+        "404":
+          description: No application found with the given id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: Application id does not exist
+                  value:
+                    status: 404
+                    error: "Not Found"
+                    message: "Loan application aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee not found"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    LoanApplicationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Internal primary key UUID of the application.
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        applicationNumber:
+          type: string
+          description: Human-readable application number (e.g. APP-2026-A3F1C8).
+          example: "APP-2026-A3F1C8"
+        fullName:
+          type: string
+          example: "Jane Doe"
+        email:
+          type: string
+          format: email
+          example: "jane@example.com"
+        phone:
+          type: string
+          nullable: true
+          example: "+1-555-234-5678"
+        dateOfBirth:
+          type: string
+          format: date
+          example: "1985-03-15"
+        ssn:
+          type: string
+          description: SSN is always masked — only the last 4 digits are shown.
+          example: "***-**-6789"
+        propertyId:
+          type: string
+          format: uuid
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        loanAmount:
+          type: string
+          format: decimal
+          description: Loan amount in USD. String-encoded to preserve BigDecimal precision.
+          example: "350000.00"
+        loanPurpose:
+          type: string
+          nullable: true
+          example: "Purchase primary residence"
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-12-21T10:30:00Z"
+
+    ApplicationStatus:
+      type: object
+      properties:
+        value:
+          type: string
+          enum:
+            - SUBMITTED
+            - ASSESSING
+            - INELIGIBLE
+            - PENDING_APPROVAL
+            - APPROVED
+            - DENIED
+            - CLOSED
+          example: "SUBMITTED"
+        displayName:
+          type: string
+          description: Human-readable label suitable for display in a UI.
+          example: "Submitted"
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 404
+        error:
+          type: string
+          example: "Not Found"
+        message:
+          type: string
+          example: "Loan application aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee not found"

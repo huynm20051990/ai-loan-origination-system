@@ -49,9 +49,9 @@
 
 ### Rule: Must reject submission if borrower already has an active application for the same property
 
-An "active" application has status `SUBMITTED`, `ASSESSING`, or `CONDITIONALLY_APPROVED`.
+An "active" application has status `SUBMITTED`, `ASSESSING`, or `PENDING_APPROVAL`.
 
-- **Example:** The one where borrower has a `DENIED` application for property X and submits a new one — accepted.
+- **Example:** The one where borrower has a `DENIED` or `INELIGIBLE` application for property X and submits a new one — accepted.
 - **Counter-example:** The one where borrower has a `SUBMITTED` application for property X and submits another — rejected.
 
 ---
@@ -77,9 +77,9 @@ An "active" application has status `SUBMITTED`, `ASSESSING`, or `CONDITIONALLY_A
 
 ## Resolved decisions (for implementation)
 
-- **Application number format:** UUID
+- **Application number format:** `APP-{year}-{6-char hex}` (e.g. `APP-2026-A3F1C8`) — generated in the domain model using the first 6 characters of a random UUID, uppercased
 - **Loan amount limits:** No limits — any positive amount accepted; constraints enforced during underwriting
 - **Minimum age:** 18 years old at submission time
-- **Duplicate applications:** Rejected if borrower has an active (`SUBMITTED`, `ASSESSING`, or `CONDITIONALLY_APPROVED`) application for the same property
+- **Duplicate applications:** Rejected if borrower has an active (`SUBMITTED`, `ASSESSING`, or `PENDING_APPROVAL`) application for the same property
 - **SSN format:** Strictly `NNN-NN-NNNN` with dashes
-- **Out of scope:** Document uploads, credit checks, co-borrower support, editing after submission, post-approval workflows (`CONDITIONALLY_APPROVED`, `CLOSED`)
+- **Out of scope:** Document uploads, credit checks, co-borrower support, editing after submission, post-approval workflows (`PENDING_APPROVAL`, `CLOSED`)

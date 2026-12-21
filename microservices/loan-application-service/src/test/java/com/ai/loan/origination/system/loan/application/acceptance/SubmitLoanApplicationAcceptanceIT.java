@@ -59,12 +59,13 @@ class SubmitLoanApplicationAcceptanceIT extends PostgresAcceptanceTest {
               .exchange();
 
       assertThat(result).hasStatus(HttpStatus.CREATED);
-      assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("SUBMITTED");
+      assertThat(result).bodyJson().extractingPath("$.status.value").isEqualTo("SUBMITTED");
+      assertThat(result).bodyJson().extractingPath("$.status.displayName").isEqualTo("Submitted");
       assertThat(result)
           .bodyJson()
           .extractingPath("$.applicationNumber")
           .asInstanceOf(STRING)
-          .matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+          .matches("APP-\\d{4}-[0-9A-F]{6}");
       assertThat(result).bodyJson().extractingPath("$.ssn").isEqualTo("***-**-6789");
     }
 
@@ -89,7 +90,8 @@ class SubmitLoanApplicationAcceptanceIT extends PostgresAcceptanceTest {
               .exchange();
 
       assertThat(result).hasStatus(HttpStatus.CREATED);
-      assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("SUBMITTED");
+      assertThat(result).bodyJson().extractingPath("$.status.value").isEqualTo("SUBMITTED");
+      assertThat(result).bodyJson().extractingPath("$.status.displayName").isEqualTo("Submitted");
     }
   }
 
@@ -163,7 +165,8 @@ class SubmitLoanApplicationAcceptanceIT extends PostgresAcceptanceTest {
               .exchange();
 
       assertThat(result).hasStatus(HttpStatus.CREATED);
-      assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("SUBMITTED");
+      assertThat(result).bodyJson().extractingPath("$.status.value").isEqualTo("SUBMITTED");
+      assertThat(result).bodyJson().extractingPath("$.status.displayName").isEqualTo("Submitted");
     }
 
     @Test
@@ -222,7 +225,8 @@ class SubmitLoanApplicationAcceptanceIT extends PostgresAcceptanceTest {
               .exchange();
 
       assertThat(result).hasStatus(HttpStatus.CREATED);
-      assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("SUBMITTED");
+      assertThat(result).bodyJson().extractingPath("$.status.value").isEqualTo("SUBMITTED");
+      assertThat(result).bodyJson().extractingPath("$.status.displayName").isEqualTo("Submitted");
     }
 
     @Test
@@ -278,7 +282,8 @@ class SubmitLoanApplicationAcceptanceIT extends PostgresAcceptanceTest {
               .exchange();
 
       assertThat(result).hasStatus(HttpStatus.CREATED);
-      assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("SUBMITTED");
+      assertThat(result).bodyJson().extractingPath("$.status.value").isEqualTo("SUBMITTED");
+      assertThat(result).bodyJson().extractingPath("$.status.displayName").isEqualTo("Submitted");
     }
 
     @Test

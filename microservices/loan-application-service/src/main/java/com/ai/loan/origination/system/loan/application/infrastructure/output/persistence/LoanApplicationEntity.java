@@ -21,7 +21,10 @@ class LoanApplicationEntity {
   @Id private UUID id;
 
   @Column(nullable = false)
-  private UUID applicationNumber;
+  private String applicationNumber;
+
+  @Column(nullable = false)
+  private String borrowerId;
 
   @Column(nullable = false)
   private String fullName;
@@ -62,7 +65,8 @@ class LoanApplicationEntity {
   /** Constructs a fully-populated entity for persistence. */
   public LoanApplicationEntity(
       UUID id,
-      UUID applicationNumber,
+      String applicationNumber,
+      String borrowerId,
       String fullName,
       String email,
       @Nullable String phone,
@@ -76,6 +80,7 @@ class LoanApplicationEntity {
       LocalDateTime createdAt) {
     this.id = id;
     this.applicationNumber = applicationNumber;
+    this.borrowerId = borrowerId;
     this.fullName = fullName;
     this.email = email;
     this.phone = phone;
@@ -94,9 +99,14 @@ class LoanApplicationEntity {
     return id;
   }
 
-  /** Returns the unique application number. */
-  public UUID getApplicationNumber() {
+  /** Returns the unique application number (e.g. APP-2026-A3F1C8). */
+  public String getApplicationNumber() {
     return applicationNumber;
+  }
+
+  /** Returns the borrower identity (JWT subject) stored at submission time. */
+  public String getBorrowerId() {
+    return borrowerId;
   }
 
   /** Returns the borrower's full name. */
