@@ -1,5 +1,6 @@
 package com.ai.loan.origination.system.util.web;
 
+import com.ai.loan.origination.system.util.exception.ConflictException;
 import com.ai.loan.origination.system.util.exception.ForbiddenException;
 import com.ai.loan.origination.system.util.exception.InvalidInputException;
 import com.ai.loan.origination.system.util.exception.ResourceNotFoundException;
@@ -15,6 +16,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import tools.jackson.databind.exc.InvalidFormatException;
 
 /**
@@ -88,18 +91,22 @@ public class GlobalExceptionHandler {
                         "sellerId", Objects.requireNonNullElse(ex.getMessage(), "forbidden")))));
   }
 
+  /** Handles conflicts with current resource state, returning HTTP 409. */
+  @ExceptionHandler(ConflictException.class)
+  public ResponseEntity<ErrorResponse> handleConflict(ConflictException ex) {
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+        .body(
+            new ErrorResponse(
+                409, "Conflict", Objects.requireNonNullElse(ex.getMessage(), "conflict")));
+  }
+
   /** Handles missing resource lookups, returning HTTP 404. */
   @ExceptionHandler(ResourceNotFoundException.class)
-  public ResponseEntity<ValidationErrorResponse> handleResourceNotFound(
-      ResourceNotFoundException ex) {
+  public ResponseEntity<ErrorResponse> handleResourceNotFound(ResourceNotFoundException ex) {
     return ResponseEntity.status(HttpStatus.NOT_FOUND)
         .body(
-            new ValidationErrorResponse(
-                404,
-                "Not Found",
-                List.of(
-                    new ValidationErrorResponse.FieldViolation(
-                        "id", Objects.requireNonNullElse(ex.getMessage(), "not found")))));
+            new ErrorResponse(
+                404, "Not Found", Objects.requireNonNullElse(ex.getMessage(), "not found")));
   }
 
   /** Handles domain validation failures with field-level violation details, returning HTTP 400. */
@@ -120,5 +127,27 @@ public class GlobalExceptionHandler {
 
     return ResponseEntity.badRequest()
         .body(new ValidationErrorResponse(400, "Bad Request", violations));
+  }
+
+  /**
+   * Handles 5xx responses from downstream services, returning HTTP 502 Bad Gateway to signal an
+   * upstream failure.
+   */
+  @ExceptionHandler(HttpServerErrorException.class)
+  public ResponseEntity<ErrorResponse> handleDownstreamServerError(HttpServerErrorException ex) {
+    log.error("Downstream service returned {}: {}", ex.getStatusCode(), ex.getMessage());
+    return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+        .body(new ErrorResponse(502, "Bad Gateway", "A downstream service returned an error"));
+  }
+
+  /**
+   * Handles downstream service connectivity failures (connection refused, timeout), returning HTTP
+   * 503 Service Unavailable.
+   */
+  @ExceptionHandler(ResourceAccessException.class)
+  public ResponseEntity<ErrorResponse> handleDownstreamUnavailable(ResourceAccessException ex) {
+    log.error("Downstream service unreachable: {}", ex.getMessage());
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        .body(new ErrorResponse(503, "Service Unavailable", "A downstream service is unreachable"));
   }
 }

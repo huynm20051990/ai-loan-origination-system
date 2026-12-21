@@ -1,0 +1,339 @@
+openapi: 3.0.3
+info:
+  title: AI Loan Origination — Loan Application API
+  description: |
+    Manages loan applications submitted by borrowers for a specific property.
+    A borrower provides personal details and loan parameters; the system validates
+    all inputs, checks for duplicate active applications, and persists the
+    application with status SUBMITTED.
+  version: 1.0.0
+
+servers:
+  - url: /api/v1
+
+tags:
+  - name: Loan Applications
+    description: Loan application submission and retrieval
+
+paths:
+  /loan-applications:
+    post:
+      tags: [Loan Applications]
+      summary: Submit a loan application
+      description: |
+        A borrower submits a loan application for an existing property.
+        Required fields: fullName, email, dateOfBirth, ssn, propertyId, loanAmount.
+        Optional fields: phone, loanPurpose.
+        The application is rejected if:
+          - any required field is missing or invalid
+          - the referenced property does not exist
+          - the borrower already has an active application (SUBMITTED, ASSESSING,
+            or CONDITIONALLY_APPROVED) for the same property
+          - the borrower is under 18 years old at submission time
+      operationId: submitLoanApplication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitLoanApplicationRequest'
+            examples:
+              valid_full:
+                summary: Valid application with all fields
+                value:
+                  fullName: "Jane Doe"
+                  email: "jane@example.com"
+                  phone: "+1-555-234-5678"
+                  dateOfBirth: "1985-03-15"
+                  ssn: "123-45-6789"
+                  propertyId: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+                  loanAmount: "350000.00"
+                  loanPurpose: "Purchase primary residence"
+              valid_minimal:
+                summary: Valid application with optional fields omitted
+                value:
+                  fullName: "Jane Doe"
+                  email: "jane@example.com"
+                  dateOfBirth: "1985-03-15"
+                  ssn: "123-45-6789"
+                  propertyId: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+                  loanAmount: "350000.00"
+      responses:
+        "201":
+          description: Loan application submitted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplicationResponse'
+              examples:
+                created:
+                  summary: Application created
+                  value:
+                    id: "550e8400-e29b-41d4-a716-446655440000"
+                    applicationNumber: "a3f1c820-9b44-4d2e-b5e7-1234567890ab"
+                    fullName: "Jane Doe"
+                    email: "jane@example.com"
+                    phone: "+1-555-234-5678"
+                    dateOfBirth: "1985-03-15"
+                    ssn: "***-**-6789"
+                    propertyId: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+                    loanAmount: "350000.00"
+                    loanPurpose: "Purchase primary residence"
+                    status: "SUBMITTED"
+                    createdAt: "2026-12-21T10:30:00Z"
+        "400":
+          description: Validation failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                missing_full_name:
+                  summary: Required field missing
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "fullName"
+                        message: "must not be blank"
+                missing_property_id:
+                  summary: Property ID missing
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "propertyId"
+                        message: "must not be null"
+                invalid_email:
+                  summary: Invalid email format
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "email"
+                        message: "must be a well-formed email address"
+                invalid_ssn:
+                  summary: SSN format not NNN-NN-NNNN
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "ssn"
+                        message: "must match NNN-NN-NNNN"
+                non_positive_loan_amount:
+                  summary: Loan amount not positive
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "loanAmount"
+                        message: "must be greater than 0"
+                borrower_underage:
+                  summary: Borrower under 18
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "dateOfBirth"
+                        message: "borrower must be at least 18 years old"
+        "404":
+          description: Referenced property not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                property_not_found:
+                  summary: Property does not exist
+                  value:
+                    status: 404
+                    error: "Not Found"
+                    message: "Property d290f1ee-6c54-4b01-90e6-d701748f0851 not found"
+        "409":
+          description: Borrower already has an active application for this property
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                duplicate_active_application:
+                  summary: Active application already exists
+                  value:
+                    status: 409
+                    error: "Conflict"
+                    message: "An active application already exists for property d290f1ee-6c54-4b01-90e6-d701748f0851"
+
+  /loan-applications/{applicationId}:
+    get:
+      tags: [Loan Applications]
+      summary: Get a loan application by ID
+      operationId: getLoanApplication
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        "200":
+          description: Loan application found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplicationResponse'
+        "404":
+          description: Loan application not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+
+    SubmitLoanApplicationRequest:
+      type: object
+      required:
+        - fullName
+        - email
+        - dateOfBirth
+        - ssn
+        - propertyId
+        - loanAmount
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          example: "Jane Doe"
+        email:
+          type: string
+          format: email
+          example: "jane@example.com"
+        phone:
+          type: string
+          description: Optional contact phone number
+          example: "+1-555-234-5678"
+        dateOfBirth:
+          type: string
+          format: date
+          description: Borrower's date of birth. Borrower must be at least 18 at submission time.
+          example: "1985-03-15"
+        ssn:
+          type: string
+          pattern: '^\d{3}-\d{2}-\d{4}$'
+          description: Social Security Number in NNN-NN-NNNN format.
+          example: "123-45-6789"
+        propertyId:
+          type: string
+          format: uuid
+          description: ID of an existing property in the system.
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        loanAmount:
+          type: string
+          format: decimal
+          description: |
+            Requested loan amount in USD. String-encoded to preserve BigDecimal
+            precision. Must be greater than 0.00. No upper limit.
+          example: "350000.00"
+        loanPurpose:
+          type: string
+          description: Optional description of the loan purpose.
+          example: "Purchase primary residence"
+
+    LoanApplicationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        applicationNumber:
+          type: string
+          format: uuid
+          description: Unique UUID generated on successful submission.
+          example: "a3f1c820-9b44-4d2e-b5e7-1234567890ab"
+        fullName:
+          type: string
+          example: "Jane Doe"
+        email:
+          type: string
+          format: email
+          example: "jane@example.com"
+        phone:
+          type: string
+          example: "+1-555-234-5678"
+        dateOfBirth:
+          type: string
+          format: date
+          example: "1985-03-15"
+        ssn:
+          type: string
+          description: SSN is masked in all responses — only the last 4 digits are shown.
+          example: "***-**-6789"
+        propertyId:
+          type: string
+          format: uuid
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        loanAmount:
+          type: string
+          format: decimal
+          example: "350000.00"
+        loanPurpose:
+          type: string
+          example: "Purchase primary residence"
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-12-21T10:30:00Z"
+
+    ApplicationStatus:
+      type: string
+      enum:
+        - SUBMITTED
+        - ASSESSING
+        - CONDITIONALLY_APPROVED
+        - APPROVED
+        - DENIED
+        - CLOSED
+      example: "SUBMITTED"
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldViolation'
+
+    FieldViolation:
+      type: object
+      properties:
+        field:
+          type: string
+          example: "loanAmount"
+        message:
+          type: string
+          example: "must be greater than 0"
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 404
+        error:
+          type: string
+          example: "Not Found"
+        message:
+          type: string
+          example: "Property d290f1ee-6c54-4b01-90e6-d701748f0851 not found"
