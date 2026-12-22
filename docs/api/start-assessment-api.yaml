@@ -1,0 +1,460 @@
+openapi: 3.0.3
+info:
+  title: AI Loan Origination — Assessment API
+  description: |
+    Triggers and tracks the automated underwriting workflow for a submitted loan
+    application. The workflow verifies identity, gathers credit/employment/financial
+    data from third-party APIs, queries lending policies, and calls an LLM to
+    produce an eligibility decision. The loan application status is updated via
+    loan-application-service at each key transition.
+  version: 1.0.0
+
+servers:
+  - url: /api/v1
+
+tags:
+  - name: Assessments
+    description: Loan assessment workflow
+
+paths:
+
+  /assessments:
+    post:
+      tags: [Assessments]
+      summary: Start an assessment
+      description: |
+        Triggers the automated underwriting workflow for a loan application.
+
+        **Allowed caller:** the borrower who owns the application (Keycloak `BORROWER` role).
+
+        **Preconditions:**
+          - The loan application must be in `SUBMITTED` status (first attempt) or
+            `ASSESSING` status (retry after a previous workflow failure).
+          - The caller must be the owner of the application.
+
+        **Workflow (asynchronous):**
+          1. Transitions the loan application to `ASSESSING` via loan-application-service.
+          2. Calls Identity Check API — if identity fails, immediately transitions
+             the loan application to `INELIGIBLE` and sets assessment status to `INELIGIBLE`.
+          3. Calls Credit Report API, Employment History API, Financial Data API in sequence.
+          4. Queries the internal lending policy store.
+          5. Calls the LLM with a structured prompt containing applicant data and policies.
+          6. On eligible result → transitions loan application to `PENDING_APPROVAL`.
+             On ineligible result → transitions loan application to `INELIGIBLE` with the LLM reason.
+          7. If any step fails, the workflow halts; the loan application remains `ASSESSING`
+             and the assessment status is set to `FAILED`. The borrower may retry.
+
+        Returns `202 Accepted` immediately with the assessment record in `ASSESSING` status.
+        Poll `GET /assessments/{assessmentId}` to observe the final outcome.
+      operationId: startAssessment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartAssessmentRequest'
+            examples:
+              valid:
+                summary: Start assessment for a submitted application
+                value:
+                  loanApplicationId: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        "202":
+          description: Assessment workflow started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentResponse'
+              examples:
+                started:
+                  summary: Assessment accepted and workflow started
+                  value:
+                    id: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+                    loanApplicationId: "550e8400-e29b-41d4-a716-446655440000"
+                    status: "ASSESSING"
+                    eligibilityReason: null
+                    creditReport: null
+                    employmentHistory: null
+                    financialData: null
+                    llmDecision: null
+                    createdAt: "2026-12-22T09:00:00Z"
+                    completedAt: null
+        "400":
+          description: Validation failure — missing or malformed field
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                missing_loan_application_id:
+                  summary: loanApplicationId is missing
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "loanApplicationId"
+                        message: "must not be null"
+                invalid_uuid:
+                  summary: loanApplicationId is not a valid UUID
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "loanApplicationId"
+                        message: "must be a valid UUID"
+        "403":
+          description: The authenticated borrower does not own this loan application
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_owner:
+                  summary: Borrower does not own the application
+                  value:
+                    status: 403
+                    error: "Forbidden"
+                    message: "Access denied to loan application 550e8400-e29b-41d4-a716-446655440000"
+        "404":
+          description: Loan application not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: Loan application does not exist
+                  value:
+                    status: 404
+                    error: "Not Found"
+                    message: "Loan application 550e8400-e29b-41d4-a716-446655440000 not found"
+        "422":
+          description: |
+            Loan application is in a status that does not permit assessment.
+            Allowed statuses: SUBMITTED, ASSESSING.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_status_pending_approval:
+                  summary: Application is PENDING_APPROVAL — assessment already complete
+                  value:
+                    status: 422
+                    error: "Unprocessable Entity"
+                    message: "Assessment cannot be started: loan application is in PENDING_APPROVAL status"
+                invalid_status_approved:
+                  summary: Application is already APPROVED
+                  value:
+                    status: 422
+                    error: "Unprocessable Entity"
+                    message: "Assessment cannot be started: loan application is in APPROVED status"
+
+  /assessments/{assessmentId}:
+    get:
+      tags: [Assessments]
+      summary: Get an assessment by ID
+      description: |
+        Returns the current state of an assessment, including all gathered
+        third-party data and the LLM decision once the workflow completes.
+        The borrower who owns the loan application and service accounts may access this endpoint.
+      operationId: getAssessment
+      parameters:
+        - name: assessmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+      responses:
+        "200":
+          description: Assessment found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentResponse'
+              examples:
+                eligible:
+                  summary: Completed assessment — applicant eligible
+                  value:
+                    id: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+                    loanApplicationId: "550e8400-e29b-41d4-a716-446655440000"
+                    status: "ELIGIBLE"
+                    eligibilityReason: "All criteria met"
+                    creditReport:
+                      creditScore: 740
+                      totalDebt: "45000.00"
+                      openAccounts: 3
+                    employmentHistory:
+                      currentEmployer: "Acme Corp"
+                      yearsEmployed: 5
+                      annualSalary: "95000.00"
+                    financialData:
+                      monthlyIncome: "7916.67"
+                      monthlyExpenses: "3200.00"
+                      assets: "120000.00"
+                    llmDecision:
+                      eligible: true
+                      reason: "All criteria met"
+                    createdAt: "2026-12-22T09:00:00Z"
+                    completedAt: "2026-12-22T09:00:12Z"
+                ineligible:
+                  summary: Completed assessment — applicant ineligible
+                  value:
+                    id: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+                    loanApplicationId: "550e8400-e29b-41d4-a716-446655440000"
+                    status: "INELIGIBLE"
+                    eligibilityReason: "Debt-to-income ratio exceeds 43% policy limit"
+                    creditReport:
+                      creditScore: 580
+                      totalDebt: "120000.00"
+                      openAccounts: 7
+                    employmentHistory:
+                      currentEmployer: "Beta LLC"
+                      yearsEmployed: 1
+                      annualSalary: "52000.00"
+                    financialData:
+                      monthlyIncome: "4333.33"
+                      monthlyExpenses: "3100.00"
+                      assets: "8000.00"
+                    llmDecision:
+                      eligible: false
+                      reason: "Debt-to-income ratio exceeds 43% policy limit"
+                    createdAt: "2026-12-22T09:00:00Z"
+                    completedAt: "2026-12-22T09:00:11Z"
+                identity_failed:
+                  summary: Assessment halted — identity verification failed
+                  value:
+                    id: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+                    loanApplicationId: "550e8400-e29b-41d4-a716-446655440000"
+                    status: "INELIGIBLE"
+                    eligibilityReason: "Identity verification failed"
+                    creditReport: null
+                    employmentHistory: null
+                    financialData: null
+                    llmDecision: null
+                    createdAt: "2026-12-22T09:00:00Z"
+                    completedAt: "2026-12-22T09:00:04Z"
+                failed:
+                  summary: Assessment halted — third-party API or LLM error
+                  value:
+                    id: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+                    loanApplicationId: "550e8400-e29b-41d4-a716-446655440000"
+                    status: "FAILED"
+                    eligibilityReason: null
+                    creditReport:
+                      creditScore: 710
+                      totalDebt: "30000.00"
+                      openAccounts: 2
+                    employmentHistory: null
+                    financialData: null
+                    llmDecision: null
+                    createdAt: "2026-12-22T09:00:00Z"
+                    completedAt: null
+        "403":
+          description: The authenticated user does not have access to this assessment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Assessment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: Assessment does not exist
+                  value:
+                    status: 404
+                    error: "Not Found"
+                    message: "Assessment 7c9e6679-7425-40de-944b-e07fc1f90ae7 not found"
+
+components:
+  schemas:
+
+    StartAssessmentRequest:
+      type: object
+      required:
+        - loanApplicationId
+      properties:
+        loanApplicationId:
+          type: string
+          format: uuid
+          description: ID of the loan application to assess. Must be in SUBMITTED or ASSESSING status.
+          example: "550e8400-e29b-41d4-a716-446655440000"
+
+    AssessmentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique ID of this assessment record.
+          example: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+        loanApplicationId:
+          type: string
+          format: uuid
+          description: The loan application this assessment belongs to.
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        status:
+          type: string
+          enum:
+            - ASSESSING
+            - ELIGIBLE
+            - INELIGIBLE
+            - FAILED
+          description: |
+            Current state of the assessment workflow.
+            - `ASSESSING`: workflow is in progress.
+            - `ELIGIBLE`: LLM deemed the applicant eligible; loan application moved to PENDING_APPROVAL.
+            - `INELIGIBLE`: identity check failed or LLM deemed ineligible; loan application moved to INELIGIBLE.
+            - `FAILED`: a third-party API or the LLM returned an error; loan application remains ASSESSING. Borrower may retry.
+          example: "ASSESSING"
+        eligibilityReason:
+          type: string
+          nullable: true
+          description: |
+            Human-readable reason for the ELIGIBLE or INELIGIBLE decision, as returned by the LLM
+            or set to "Identity verification failed" when identity check fails. Null while ASSESSING or FAILED.
+          example: "Debt-to-income ratio exceeds 43% policy limit"
+        creditReport:
+          $ref: '#/components/schemas/CreditReportData'
+        employmentHistory:
+          $ref: '#/components/schemas/EmploymentHistoryData'
+        financialData:
+          $ref: '#/components/schemas/FinancialData'
+        llmDecision:
+          $ref: '#/components/schemas/LlmDecision'
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-12-22T09:00:00Z"
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the workflow finished (ELIGIBLE, INELIGIBLE, or FAILED). Null while ASSESSING.
+          example: "2026-12-22T09:00:12Z"
+
+    CreditReportData:
+      type: object
+      nullable: true
+      description: Credit report data retrieved from the Credit Report API. Null if the step has not run yet or the workflow halted before this step.
+      properties:
+        creditScore:
+          type: integer
+          description: Borrower's credit score.
+          example: 740
+        totalDebt:
+          type: string
+          format: decimal
+          description: Total outstanding debt in USD.
+          example: "45000.00"
+        openAccounts:
+          type: integer
+          description: Number of open credit accounts.
+          example: 3
+
+    EmploymentHistoryData:
+      type: object
+      nullable: true
+      description: Employment history retrieved from the Employment History API. Null if the step has not run yet or the workflow halted before this step.
+      properties:
+        currentEmployer:
+          type: string
+          description: Name of the borrower's current employer.
+          example: "Acme Corp"
+        yearsEmployed:
+          type: integer
+          description: Number of years at the current employer.
+          example: 5
+        annualSalary:
+          type: string
+          format: decimal
+          description: Annual gross salary in USD.
+          example: "95000.00"
+
+    FinancialData:
+      type: object
+      nullable: true
+      description: Financial data retrieved from the Financial Data API. Null if the step has not run yet or the workflow halted before this step.
+      properties:
+        monthlyIncome:
+          type: string
+          format: decimal
+          description: Monthly gross income in USD.
+          example: "7916.67"
+        monthlyExpenses:
+          type: string
+          format: decimal
+          description: Total monthly expenses in USD.
+          example: "3200.00"
+        assets:
+          type: string
+          format: decimal
+          description: Total declared assets in USD.
+          example: "120000.00"
+
+    LlmDecision:
+      type: object
+      nullable: true
+      description: The structured decision returned by the LLM. Null until the LLM step completes.
+      properties:
+        eligible:
+          type: boolean
+          description: Whether the applicant meets the lending criteria.
+          example: true
+        reason:
+          type: string
+          description: Explanation of the eligibility decision.
+          example: "All criteria met"
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldViolation'
+
+    FieldViolation:
+      type: object
+      properties:
+        field:
+          type: string
+          example: "loanApplicationId"
+        message:
+          type: string
+          example: "must not be null"
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 422
+        error:
+          type: string
+          example: "Unprocessable Entity"
+        message:
+          type: string
+          example: "Assessment cannot be started: loan application is in PENDING_APPROVAL status"
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Keycloak-issued JWT. Borrowers use BORROWER role; service accounts use their provisioned role.
+
+security:
+  - bearerAuth: []

@@ -1,0 +1,21 @@
+server.port: 7006
+server.error.include-message: always
+
+spring.application.name: assessment
+
+spring.threads.virtual.enabled: true
+
+# ── OAuth2 Resource Server (JWT validation against Keycloak) ──────────────────
+spring.security.oauth2.resourceserver.jwt.issuer-uri: http://localhost:8080/realms/loan-origination
+
+---
+spring.config.activate.on-profile: docker
+
+server.port: 8080
+
+spring.security.oauth2.resourceserver.jwt.jwk-set-uri: http://keycloak:8080/realms/loan-origination/protocol/openid-connect/certs
+
+---
+spring.config.activate.on-profile: prod
+
+server.port: 8080
