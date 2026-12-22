@@ -3,6 +3,7 @@ package com.ai.loan.origination.system.util.web;
 import com.ai.loan.origination.system.util.exception.ConflictException;
 import com.ai.loan.origination.system.util.exception.ForbiddenException;
 import com.ai.loan.origination.system.util.exception.InvalidInputException;
+import com.ai.loan.origination.system.util.exception.InvalidStateTransitionException;
 import com.ai.loan.origination.system.util.exception.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Arrays;
@@ -78,17 +79,13 @@ public class GlobalExceptionHandler {
         .body(new ValidationErrorResponse(400, "Bad Request", violations));
   }
 
-  /** Handles forbidden access attempts, returning HTTP 403. */
+  /** Handles forbidden access attempts, returning HTTP 403 with a plain error message. */
   @ExceptionHandler(ForbiddenException.class)
-  public ResponseEntity<ValidationErrorResponse> handleForbidden(ForbiddenException ex) {
+  public ResponseEntity<ErrorResponse> handleForbidden(ForbiddenException ex) {
     return ResponseEntity.status(HttpStatus.FORBIDDEN)
         .body(
-            new ValidationErrorResponse(
-                403,
-                "Forbidden",
-                List.of(
-                    new ValidationErrorResponse.FieldViolation(
-                        "sellerId", Objects.requireNonNullElse(ex.getMessage(), "forbidden")))));
+            new ErrorResponse(
+                403, "Forbidden", Objects.requireNonNullElse(ex.getMessage(), "forbidden")));
   }
 
   /** Handles conflicts with current resource state, returning HTTP 409. */
@@ -107,6 +104,18 @@ public class GlobalExceptionHandler {
         .body(
             new ErrorResponse(
                 404, "Not Found", Objects.requireNonNullElse(ex.getMessage(), "not found")));
+  }
+
+  /** Handles invalid state machine transitions, returning HTTP 422. */
+  @ExceptionHandler(InvalidStateTransitionException.class)
+  public ResponseEntity<ErrorResponse> handleInvalidStateTransition(
+      InvalidStateTransitionException ex) {
+    return ResponseEntity.unprocessableEntity()
+        .body(
+            new ErrorResponse(
+                422,
+                "Unprocessable Entity",
+                Objects.requireNonNullElse(ex.getMessage(), "invalid state transition")));
   }
 
   /** Handles domain validation failures with field-level violation details, returning HTTP 400. */

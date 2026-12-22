@@ -16,7 +16,15 @@ class ArchitectureTest {
 
   static final String BASE_PACKAGE = "com.ai.loan.origination.system.loan.application";
 
-  /** Domain must be pure Java — no Spring, no JPA. */
+  /**
+   * Domain must be pure Java — no Spring, no JPA.
+   *
+   * <p>{@code jakarta.annotation} (e.g. {@code @Nullable}) is intentionally excluded from this ban:
+   * it is a lightweight metadata-only package with no framework coupling, and NullAway requires it
+   * to reason about nullability. The written rule in {@code
+   * .claude/rules/hexagonal/domain-rules.md} bans {@code jakarta.persistence} and {@code
+   * org.springframework} only.
+   */
   @ArchTest
   static final ArchRule DOMAIN_MUST_NOT_IMPORT_SPRING_OR_JPA =
       noClasses()
@@ -49,6 +57,9 @@ class ArchitectureTest {
   /**
    * Application layer must not import web or persistence frameworks — it must be testable without a
    * Spring context.
+   *
+   * <p>{@code jakarta.annotation} is intentionally excluded — see {@link
+   * #DOMAIN_MUST_NOT_IMPORT_SPRING_OR_JPA} for the rationale.
    */
   @ArchTest
   static final ArchRule APPLICATION_MUST_NOT_IMPORT_FRAMEWORKS =

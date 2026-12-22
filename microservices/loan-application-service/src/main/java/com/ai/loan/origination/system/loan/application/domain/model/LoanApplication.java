@@ -1,16 +1,31 @@
 package com.ai.loan.origination.system.loan.application.domain.model;
 
 import com.ai.loan.origination.system.util.exception.InvalidInputException;
+import com.ai.loan.origination.system.util.exception.InvalidStateTransitionException;
 import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** Domain model representing a borrower's loan application. */
 public class LoanApplication {
+
+  private static final Set<LoanApplicationStatus> REASON_REQUIRED =
+      Set.of(LoanApplicationStatus.INELIGIBLE, LoanApplicationStatus.DENIED);
+
+  private static final Map<LoanApplicationStatus, Set<LoanApplicationStatus>> ALLOWED_TRANSITIONS =
+      Map.of(
+          LoanApplicationStatus.SUBMITTED,
+          Set.of(LoanApplicationStatus.ASSESSING),
+          LoanApplicationStatus.ASSESSING,
+          Set.of(LoanApplicationStatus.PENDING_APPROVAL, LoanApplicationStatus.INELIGIBLE),
+          LoanApplicationStatus.PENDING_APPROVAL,
+          Set.of(LoanApplicationStatus.APPROVED, LoanApplicationStatus.DENIED));
 
   private final UUID id;
   private final String applicationNumber;
@@ -24,6 +39,7 @@ public class LoanApplication {
   private final UUID propertyId;
   private final BigDecimal loanAmount;
   @Nullable private final String loanPurpose;
+  @Nullable private final String reason;
   private final LoanApplicationStatus status;
   private final LocalDateTime createdAt;
 
@@ -57,6 +73,7 @@ public class LoanApplication {
     this.propertyId = propertyId;
     this.loanAmount = loanAmount;
     this.loanPurpose = loanPurpose;
+    this.reason = null;
     this.status = LoanApplicationStatus.SUBMITTED;
     this.createdAt = LocalDateTime.now(ZoneOffset.UTC);
   }
@@ -70,10 +87,12 @@ public class LoanApplication {
       @Nullable String phone,
       LocalDate dateOfBirth,
       String maskedSsn,
+      String rawSsn,
       String borrowerId,
       UUID propertyId,
       BigDecimal loanAmount,
       @Nullable String loanPurpose,
+      @Nullable String reason,
       LoanApplicationStatus status,
       LocalDateTime createdAt) {
     return new LoanApplication(
@@ -85,9 +104,11 @@ public class LoanApplication {
         phone,
         dateOfBirth,
         maskedSsn,
+        rawSsn,
         propertyId,
         loanAmount,
         loanPurpose,
+        reason,
         status,
         createdAt);
   }
@@ -101,9 +122,11 @@ public class LoanApplication {
       @Nullable String phone,
       LocalDate dateOfBirth,
       String maskedSsn,
+      String rawSsn,
       UUID propertyId,
       BigDecimal loanAmount,
       @Nullable String loanPurpose,
+      @Nullable String reason,
       LoanApplicationStatus status,
       LocalDateTime createdAt) {
     this.id = id;
@@ -113,11 +136,12 @@ public class LoanApplication {
     this.email = email;
     this.phone = phone;
     this.dateOfBirth = dateOfBirth;
-    this.ssn = maskedSsn;
+    this.ssn = rawSsn;
     this.maskedSsn = maskedSsn;
     this.propertyId = propertyId;
     this.loanAmount = loanAmount;
     this.loanPurpose = loanPurpose;
+    this.reason = reason;
     this.status = status;
     this.createdAt = createdAt;
   }
@@ -194,6 +218,12 @@ public class LoanApplication {
     return loanPurpose;
   }
 
+  /** Returns the reason for INELIGIBLE or DENIED status, or null if not applicable. */
+  @Nullable
+  public String getReason() {
+    return reason;
+  }
+
   /** Returns the current status of the application. */
   public LoanApplicationStatus getStatus() {
     return status;
@@ -202,5 +232,40 @@ public class LoanApplication {
   /** Returns the timestamp when the application was created. */
   public LocalDateTime getCreatedAt() {
     return createdAt;
+  }
+
+  /**
+   * Returns a new LoanApplication with the given status, enforcing the workflow state machine.
+   *
+   * @throws InvalidStateTransitionException if the transition is not permitted, or if a reason is
+   *     required but not provided
+   */
+  public LoanApplication transitionTo(LoanApplicationStatus targetStatus, @Nullable String reason) {
+    Set<LoanApplicationStatus> allowed = ALLOWED_TRANSITIONS.getOrDefault(this.status, Set.of());
+    if (!allowed.contains(targetStatus)) {
+      throw new InvalidStateTransitionException(
+          "Invalid status transition from " + this.status + " to " + targetStatus);
+    }
+    if (REASON_REQUIRED.contains(targetStatus) && (reason == null || reason.isBlank())) {
+      throw new InvalidStateTransitionException(
+          "A reason is required when transitioning to " + targetStatus);
+    }
+    String storedReason = REASON_REQUIRED.contains(targetStatus) ? reason : null;
+    return reconstitute(
+        id,
+        applicationNumber,
+        fullName,
+        email,
+        phone,
+        dateOfBirth,
+        maskedSsn,
+        ssn,
+        borrowerId,
+        propertyId,
+        loanAmount,
+        loanPurpose,
+        storedReason,
+        targetStatus,
+        createdAt);
   }
 }

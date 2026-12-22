@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -23,7 +24,8 @@ public class SecurityConfig {
 
   /**
    * Configures the security filter chain: all endpoints require a valid JWT except the actuator
-   * health endpoint. Sessions are stateless; CSRF is disabled (JWT auth needs neither).
+   * health endpoint. Sessions are stateless; CSRF is disabled (JWT auth needs neither). Borrowers
+   * (role BORROWER) are forbidden from updating application status.
    */
   @Bean
   @ConditionalOnMissingBean(name = "securityFilterChain")
@@ -32,6 +34,8 @@ public class SecurityConfig {
             auth ->
                 auth.requestMatchers("/actuator/health/**")
                     .permitAll()
+                    .requestMatchers(HttpMethod.PATCH, "/api/v1/loan-applications/*/status")
+                    .hasRole("BANKER")
                     .anyRequest()
                     .authenticated())
         .oauth2ResourceServer(

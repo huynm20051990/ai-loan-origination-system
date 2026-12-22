@@ -33,10 +33,12 @@ class GetLoanApplicationServiceTest {
         "+1-555-234-5678",
         LocalDate.of(1985, 3, 15),
         "***-**-6789",
+        "***-**-6789",
         borrowerId,
         PROPERTY_ID,
         new BigDecimal("350000.00"),
         "Purchase primary residence",
+        null,
         LoanApplicationStatus.SUBMITTED,
         LocalDateTime.of(2026, 12, 21, 10, 30, 0));
   }

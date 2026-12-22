@@ -1,6 +1,5 @@
 package com.ai.loan.origination.system.loan.application.infrastructure.output.persistence;
 
-import com.ai.loan.origination.system.api.core.loan.application.dto.ApplicationStatus;
 import com.ai.loan.origination.system.loan.application.application.port.output.ActiveApplicationCheckPort;
 import com.ai.loan.origination.system.loan.application.application.port.output.FindLoanApplicationByIdPort;
 import com.ai.loan.origination.system.loan.application.application.port.output.SaveLoanApplicationPort;
@@ -16,11 +15,11 @@ import org.springframework.stereotype.Repository;
 class LoanApplicationJpaAdapter
     implements ActiveApplicationCheckPort, SaveLoanApplicationPort, FindLoanApplicationByIdPort {
 
-  private static final Set<ApplicationStatus> ACTIVE_STATUSES =
+  private static final Set<String> ACTIVE_STATUSES =
       Set.of(
-          ApplicationStatus.SUBMITTED,
-          ApplicationStatus.ASSESSING,
-          ApplicationStatus.PENDING_APPROVAL);
+          LoanApplicationStatus.SUBMITTED.name(),
+          LoanApplicationStatus.ASSESSING.name(),
+          LoanApplicationStatus.PENDING_APPROVAL.name());
 
   private final LoanApplicationJpaRepository repository;
 
@@ -50,7 +49,8 @@ class LoanApplicationJpaAdapter
             application.getPropertyId(),
             application.getLoanAmount(),
             application.getLoanPurpose(),
-            toApiStatus(application.getStatus()),
+            application.getReason(),
+            application.getStatus().name(),
             application.getCreatedAt()));
   }
 
@@ -68,19 +68,13 @@ class LoanApplicationJpaAdapter
                     e.getPhone(),
                     e.getDateOfBirth(),
                     e.getMaskedSsn(),
+                    e.getBorrowerSsn(),
                     e.getBorrowerId(),
                     e.getPropertyId(),
                     e.getLoanAmount(),
                     e.getLoanPurpose(),
-                    toDomainStatus(e.getStatus()),
+                    e.getReason(),
+                    LoanApplicationStatus.valueOf(e.getStatus()),
                     e.getCreatedAt()));
-  }
-
-  private static ApplicationStatus toApiStatus(LoanApplicationStatus status) {
-    return ApplicationStatus.valueOf(status.name());
-  }
-
-  private static LoanApplicationStatus toDomainStatus(ApplicationStatus status) {
-    return LoanApplicationStatus.valueOf(status.name());
   }
 }

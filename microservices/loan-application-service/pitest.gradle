@@ -1,0 +1,20 @@
+// Gradle 9 removed ReportingExtension.baseDir — patch it back so the pitest plugin can apply.
+project.extensions.getByType(org.gradle.api.reporting.ReportingExtension)
+        .metaClass.getBaseDir = { ->
+    return delegate.baseDirectory.get().asFile
+}
+
+apply plugin: 'info.solidsoft.pitest'
+
+pitest {
+    junit5PluginVersion = '1.2.1'
+    targetClasses = ['com.ai.loan.origination.system.loan.application.*']
+    excludedTestClasses = [
+            'com.ai.loan.origination.system.loan.application.acceptance.*',
+            'com.ai.loan.origination.system.loan.application.ArchitectureTest',
+    ]
+    threads = 2
+    outputFormats = ['HTML', 'XML']
+    mutationThreshold = 0
+    timestampedReports = false
+}

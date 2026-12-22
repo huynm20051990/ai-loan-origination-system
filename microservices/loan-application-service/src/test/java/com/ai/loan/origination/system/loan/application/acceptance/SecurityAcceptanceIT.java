@@ -89,6 +89,31 @@ class SecurityAcceptanceIT {
   }
 
   @Nested
+  @DisplayName("Must reject status updates from borrowers")
+  class MustRejectStatusUpdatesFromBorrowers {
+
+    @Test
+    @DisplayName(
+        "The one where a borrower (role BORROWER) attempts to update an application status"
+            + " to ASSESSING — 403 Forbidden returned")
+    void borrowerCannotUpdateApplicationStatus() {
+      String token = obtainToken("bob-borrower", "borrower123");
+
+      assertThat(
+              mvc.patch()
+                  .uri("/api/v1/loan-applications/550e8400-e29b-41d4-a716-446655440000/status")
+                  .header("Authorization", "Bearer " + token)
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(
+                      """
+                      { "status": "ASSESSING" }
+                      """)
+                  .exchange())
+          .hasStatus(HttpStatus.FORBIDDEN);
+    }
+  }
+
+  @Nested
   @DisplayName("Must allow requests with a valid JWT")
   class MustAllowRequestsWithValidJwt {
 

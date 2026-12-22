@@ -1,11 +1,8 @@
 package com.ai.loan.origination.system.loan.application.infrastructure.output.persistence;
 
-import com.ai.loan.origination.system.api.core.loan.application.dto.ApplicationStatus;
 import jakarta.annotation.Nullable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
@@ -52,9 +49,10 @@ class LoanApplicationEntity {
 
   @Nullable private String loanPurpose;
 
-  @Enumerated(EnumType.STRING)
+  @Nullable private String reason;
+
   @Column(nullable = false)
-  private ApplicationStatus status;
+  private String status;
 
   @Column(nullable = false)
   private LocalDateTime createdAt;
@@ -76,7 +74,8 @@ class LoanApplicationEntity {
       UUID propertyId,
       BigDecimal loanAmount,
       @Nullable String loanPurpose,
-      ApplicationStatus status,
+      @Nullable String reason,
+      String status,
       LocalDateTime createdAt) {
     this.id = id;
     this.applicationNumber = applicationNumber;
@@ -90,6 +89,7 @@ class LoanApplicationEntity {
     this.propertyId = propertyId;
     this.loanAmount = loanAmount;
     this.loanPurpose = loanPurpose;
+    this.reason = reason;
     this.status = status;
     this.createdAt = createdAt;
   }
@@ -156,8 +156,14 @@ class LoanApplicationEntity {
     return loanPurpose;
   }
 
-  /** Returns the current status of this application. */
-  public ApplicationStatus getStatus() {
+  /** Returns the reason for INELIGIBLE or DENIED status, or null if not applicable. */
+  @Nullable
+  public String getReason() {
+    return reason;
+  }
+
+  /** Returns the current status of this application as its string name. */
+  public String getStatus() {
     return status;
   }
 

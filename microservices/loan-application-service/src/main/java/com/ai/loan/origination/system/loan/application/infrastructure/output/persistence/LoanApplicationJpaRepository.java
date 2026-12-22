@@ -1,6 +1,5 @@
 package com.ai.loan.origination.system.loan.application.infrastructure.output.persistence;
 
-import com.ai.loan.origination.system.api.core.loan.application.dto.ApplicationStatus;
 import java.util.Collection;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,5 +12,5 @@ interface LoanApplicationJpaRepository extends JpaRepository<LoanApplicationEnti
    * of the specified statuses.
    */
   boolean existsByBorrowerSsnAndPropertyIdAndStatusIn(
-      String borrowerSsn, UUID propertyId, Collection<ApplicationStatus> statuses);
+      String borrowerSsn, UUID propertyId, Collection<String> statuses);
 }

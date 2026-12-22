@@ -2,10 +2,11 @@ package com.ai.loan.origination.system.loan.application.infrastructure.output.pe
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ai.loan.origination.system.api.core.loan.application.dto.ApplicationStatus;
 import com.ai.loan.origination.system.loan.application.application.port.output.ActiveApplicationCheckPort;
+import com.ai.loan.origination.system.loan.application.application.port.output.FindLoanApplicationByIdPort;
 import com.ai.loan.origination.system.loan.application.application.port.output.SaveLoanApplicationPort;
 import com.ai.loan.origination.system.loan.application.domain.model.LoanApplication;
+import com.ai.loan.origination.system.loan.application.domain.model.LoanApplicationStatus;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -43,21 +44,21 @@ class LoanApplicationRepositoryTest {
   @Autowired private LoanApplicationJpaRepository repository;
   @Autowired private ActiveApplicationCheckPort activeApplicationCheckPort;
   @Autowired private SaveLoanApplicationPort saveLoanApplicationPort;
+  @Autowired private FindLoanApplicationByIdPort findLoanApplicationByIdPort;
   @Autowired private TestEntityManager em;
 
   @Test
   @DisplayName("The one where a submitted application is persisted — it can be retrieved by its id")
   void savedApplicationCanBeRetrievedById() {
     LoanApplicationEntity entity =
-        buildLoanApplication(
-            UUID.randomUUID(), "123-45-6789", PROPERTY_ID, ApplicationStatus.SUBMITTED);
+        buildLoanApplication(UUID.randomUUID(), "123-45-6789", PROPERTY_ID, "SUBMITTED");
     em.persist(entity);
     em.flush();
 
     var found = repository.findById(entity.getId());
 
     assertThat(found).isPresent();
-    assertThat(found.get().getStatus()).isEqualTo(ApplicationStatus.SUBMITTED);
+    assertThat(found.get().getStatus()).isEqualTo("SUBMITTED");
   }
 
   @Test
@@ -83,16 +84,48 @@ class LoanApplicationRepositoryTest {
 
     var found = repository.findById(application.getId());
     assertThat(found).isPresent();
-    assertThat(found.get().getStatus()).isEqualTo(ApplicationStatus.SUBMITTED);
+    assertThat(found.get().getStatus()).isEqualTo("SUBMITTED");
     assertThat(found.get().getMaskedSsn()).isEqualTo("***-**-6789");
     assertThat(found.get().getBorrowerSsn()).isEqualTo("123-45-6789");
+  }
+
+  @Test
+  @DisplayName(
+      "The one where findById port is called after save — returns domain object with correct status"
+          + " and borrower fields")
+  void findByIdPortReturnsDomainObjectWithCorrectFields() {
+    LoanApplication application =
+        new LoanApplication(
+            "test-borrower-id",
+            "Jane Doe",
+            "jane@example.com",
+            "+1-555-123-4567",
+            LocalDate.of(1985, 3, 15),
+            "234-56-7890",
+            PROPERTY_ID,
+            new BigDecimal("450000.00"),
+            "Purchase second home");
+
+    saveLoanApplicationPort.save(application);
+    em.flush();
+    em.clear();
+
+    var found = findLoanApplicationByIdPort.findById(application.getId());
+
+    assertThat(found).isPresent();
+    LoanApplication domain = found.get();
+    assertThat(domain.getStatus()).isEqualTo(LoanApplicationStatus.SUBMITTED);
+    assertThat(domain.getFullName()).isEqualTo("Jane Doe");
+    assertThat(domain.getEmail()).isEqualTo("jane@example.com");
+    assertThat(domain.getSsn()).isEqualTo("234-56-7890");
+    assertThat(domain.getMaskedSsn()).isEqualTo("***-**-7890");
+    assertThat(domain.getLoanAmount()).isEqualByComparingTo("450000.00");
   }
 
   @ParameterizedTest(name = "The one where status is {0} — hasActiveApplication returns {1}")
   @MethodSource("activeApplicationStatusCases")
   @DisplayName("Active-application check reflects which statuses count as active")
-  void activeApplicationCheckReflectsActiveStatuses(
-      ApplicationStatus status, boolean expectedResult) {
+  void activeApplicationCheckReflectsActiveStatuses(String status, boolean expectedResult) {
     em.persist(buildLoanApplication(UUID.randomUUID(), "123-45-6789", PROPERTY_ID, status));
     em.flush();
 
@@ -102,17 +135,17 @@ class LoanApplicationRepositoryTest {
 
   static Stream<Arguments> activeApplicationStatusCases() {
     return Stream.of(
-        Arguments.of(ApplicationStatus.SUBMITTED, true),
-        Arguments.of(ApplicationStatus.ASSESSING, true),
-        Arguments.of(ApplicationStatus.PENDING_APPROVAL, true),
-        Arguments.of(ApplicationStatus.INELIGIBLE, false),
-        Arguments.of(ApplicationStatus.APPROVED, false),
-        Arguments.of(ApplicationStatus.DENIED, false),
-        Arguments.of(ApplicationStatus.CLOSED, false));
+        Arguments.of("SUBMITTED", true),
+        Arguments.of("ASSESSING", true),
+        Arguments.of("PENDING_APPROVAL", true),
+        Arguments.of("INELIGIBLE", false),
+        Arguments.of("APPROVED", false),
+        Arguments.of("DENIED", false),
+        Arguments.of("CLOSED", false));
   }
 
   private static LoanApplicationEntity buildLoanApplication(
-      UUID id, String borrowerSsn, UUID propertyId, ApplicationStatus status) {
+      UUID id, String borrowerSsn, UUID propertyId, String status) {
     return new LoanApplicationEntity(
         id,
         "APP-2026-A3F1C8",
@@ -125,6 +158,7 @@ class LoanApplicationRepositoryTest {
         borrowerSsn,
         propertyId,
         new BigDecimal("350000.00"),
+        null,
         null,
         status,
         LocalDateTime.now(ZoneOffset.UTC));

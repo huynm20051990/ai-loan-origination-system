@@ -1,0 +1,347 @@
+openapi: 3.0.3
+info:
+  title: AI Loan Origination — Update Loan Application Status API
+  description: |
+    Moves a loan application through the underwriting workflow state machine.
+    Valid transitions:
+      SUBMITTED       → ASSESSING        (assessment-service)
+      ASSESSING       → PENDING_APPROVAL (assessment-service)
+      ASSESSING       → INELIGIBLE       (assessment-service, reason required)
+      PENDING_APPROVAL → APPROVED        (banker)
+      PENDING_APPROVAL → DENIED          (banker, reason required)
+    Any other transition is rejected with 422.
+
+    The response envelope is identical for all transitions. The `borrowerProfile`
+    field is populated (with raw SSN) only for the SUBMITTED → ASSESSING
+    transition so that assessment-service can pass PII to third-party APIs
+    (e.g. credit bureau). It is null for every other transition.
+  version: 1.0.0
+
+servers:
+  - url: /api/v1
+
+tags:
+  - name: Loan Applications
+    description: Loan application lifecycle management
+
+paths:
+  /loan-applications/{applicationId}/status:
+    patch:
+      tags: [Loan Applications]
+      summary: Update the status of a loan application
+      description: |
+        Transitions a loan application to the next status in the underwriting
+        workflow. Only assessment-service (service account) and bankers
+        (BANKER role) are authorised — borrowers receive 403.
+
+        `reason` is required when transitioning to INELIGIBLE or DENIED.
+        `reason` is silently ignored for all other transitions.
+      operationId: updateLoanApplicationStatus
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          description: Internal UUID of the loan application.
+          schema:
+            type: string
+            format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLoanApplicationStatusRequest'
+            examples:
+              start_assessing:
+                summary: assessment-service starts assessment
+                value:
+                  status: "ASSESSING"
+              mark_pending_approval:
+                summary: assessment-service marks application eligible
+                value:
+                  status: "PENDING_APPROVAL"
+              mark_ineligible:
+                summary: assessment-service marks application ineligible (reason required)
+                value:
+                  status: "INELIGIBLE"
+                  reason: "Debt-to-income ratio exceeds 50%"
+              approve:
+                summary: Banker approves application
+                value:
+                  status: "APPROVED"
+              deny:
+                summary: Banker denies application (reason required)
+                value:
+                  status: "DENIED"
+                  reason: "Incomplete collateral documentation"
+      responses:
+        "200":
+          description: Status updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateLoanApplicationStatusResponse'
+              examples:
+                assessing_with_borrower_profile:
+                  summary: SUBMITTED → ASSESSING — borrowerProfile populated with raw SSN
+                  value:
+                    id: "550e8400-e29b-41d4-a716-446655440000"
+                    applicationNumber: "APP-2026-A3F1C8"
+                    status:
+                      value: "ASSESSING"
+                      displayName: "Assessing"
+                    reason: null
+                    createdAt: "2026-12-22T10:00:00Z"
+                    borrowerProfile:
+                      fullName: "Jane Doe"
+                      email: "jane@example.com"
+                      phone: "+1-555-123-4567"
+                      dateOfBirth: "1985-03-15"
+                      ssn: "123-45-6789"
+                      propertyId: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+                      loanAmount: "350000.00"
+                      loanPurpose: "Purchase primary residence"
+                ineligible_no_borrower_profile:
+                  summary: ASSESSING → INELIGIBLE — borrowerProfile is null
+                  value:
+                    id: "550e8400-e29b-41d4-a716-446655440000"
+                    applicationNumber: "APP-2026-A3F1C8"
+                    status:
+                      value: "INELIGIBLE"
+                      displayName: "Ineligible"
+                    reason: "Debt-to-income ratio exceeds 50%"
+                    createdAt: "2026-12-22T10:00:00Z"
+                    borrowerProfile: null
+                approved_no_borrower_profile:
+                  summary: PENDING_APPROVAL → APPROVED — borrowerProfile is null
+                  value:
+                    id: "550e8400-e29b-41d4-a716-446655440000"
+                    applicationNumber: "APP-2026-A3F1C8"
+                    status:
+                      value: "APPROVED"
+                      displayName: "Approved"
+                    reason: null
+                    createdAt: "2026-12-22T10:00:00Z"
+                    borrowerProfile: null
+        "400":
+          description: Request body validation failure (missing or malformed fields)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                missing_status:
+                  summary: status field missing
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "status"
+                        message: "must not be null"
+        "403":
+          description: Caller is a borrower — borrowers cannot update application status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                borrower_forbidden:
+                  summary: Borrower attempted status update
+                  value:
+                    status: 403
+                    error: "Forbidden"
+                    message: "Access denied"
+        "404":
+          description: Loan application not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: Application does not exist
+                  value:
+                    status: 404
+                    error: "Not Found"
+                    message: "Loan application 550e8400-e29b-41d4-a716-446655440000 not found"
+        "422":
+          description: |
+            Business rule violation — either an invalid state transition or
+            a missing reason for INELIGIBLE/DENIED.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_transition:
+                  summary: Transition not permitted by the state machine
+                  value:
+                    status: 422
+                    error: "Unprocessable Entity"
+                    message: "Invalid status transition from SUBMITTED to APPROVED"
+                missing_reason_ineligible:
+                  summary: reason required for INELIGIBLE but not provided
+                  value:
+                    status: 422
+                    error: "Unprocessable Entity"
+                    message: "reason is required when transitioning to INELIGIBLE"
+                missing_reason_denied:
+                  summary: reason required for DENIED but not provided
+                  value:
+                    status: 422
+                    error: "Unprocessable Entity"
+                    message: "reason is required when transitioning to DENIED"
+
+components:
+  schemas:
+
+    UpdateLoanApplicationStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          description: |
+            Target status. Only values that form a valid transition from the
+            application's current status are accepted.
+          enum:
+            - ASSESSING
+            - PENDING_APPROVAL
+            - INELIGIBLE
+            - APPROVED
+            - DENIED
+          example: "INELIGIBLE"
+        reason:
+          type: string
+          description: |
+            Required when transitioning to INELIGIBLE or DENIED.
+            Silently ignored for all other transitions.
+          example: "Debt-to-income ratio exceeds 50%"
+
+    UpdateLoanApplicationStatusResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        applicationNumber:
+          type: string
+          description: Unique application number generated at submission (e.g. APP-2026-A3F1C8).
+          example: "APP-2026-A3F1C8"
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        reason:
+          type: string
+          nullable: true
+          description: |
+            Populated for INELIGIBLE and DENIED transitions; null for all others.
+          example: "Debt-to-income ratio exceeds 50%"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-12-22T10:00:00Z"
+        borrowerProfile:
+          $ref: '#/components/schemas/BorrowerProfile'
+
+    BorrowerProfile:
+      type: object
+      nullable: true
+      description: |
+        Full borrower PII returned only for the SUBMITTED → ASSESSING transition.
+        Null for every other transition.
+        The SSN is returned unmasked so that assessment-service can pass it to
+        third-party APIs (e.g. credit bureau) during the loan evaluation workflow.
+      properties:
+        fullName:
+          type: string
+          example: "Jane Doe"
+        email:
+          type: string
+          format: email
+          example: "jane@example.com"
+        phone:
+          type: string
+          nullable: true
+          example: "+1-555-123-4567"
+        dateOfBirth:
+          type: string
+          format: date
+          example: "1985-03-15"
+        ssn:
+          type: string
+          description: Raw (unmasked) SSN in NNN-NN-NNNN format.
+          pattern: '^\d{3}-\d{2}-\d{4}$'
+          example: "123-45-6789"
+        propertyId:
+          type: string
+          format: uuid
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        loanAmount:
+          type: string
+          format: decimal
+          description: |
+            Requested loan amount in USD. String-encoded to preserve BigDecimal precision.
+          example: "350000.00"
+        loanPurpose:
+          type: string
+          nullable: true
+          example: "Purchase primary residence"
+
+    ApplicationStatus:
+      type: object
+      properties:
+        value:
+          type: string
+          enum:
+            - SUBMITTED
+            - ASSESSING
+            - INELIGIBLE
+            - PENDING_APPROVAL
+            - APPROVED
+            - DENIED
+            - CLOSED
+          example: "ASSESSING"
+        displayName:
+          type: string
+          description: Human-readable label suitable for display in a UI.
+          example: "Assessing"
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldViolation'
+
+    FieldViolation:
+      type: object
+      properties:
+        field:
+          type: string
+          example: "status"
+        message:
+          type: string
+          example: "must not be null"
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 422
+        error:
+          type: string
+          example: "Unprocessable Entity"
+        message:
+          type: string
+          example: "Invalid status transition from SUBMITTED to APPROVED"

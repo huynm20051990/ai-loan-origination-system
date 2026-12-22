@@ -58,6 +58,27 @@ class SubmitLoanApplicationServiceTest {
 
   @Test
   @DisplayName(
+      "The one where a valid application is submitted — the application number matches the"
+          + " APP-YYYY-XXXXXX format")
+  void submittedApplicationHasCorrectApplicationNumberFormat() {
+    var request =
+        new SubmitLoanApplicationCommand(
+            "Jane Doe",
+            "jane@example.com",
+            null,
+            ADULT_DOB,
+            "123-45-6789",
+            EXISTING_PROPERTY,
+            new BigDecimal("350000.00"),
+            null);
+
+    var result = service.submit(request, "borrower-id");
+
+    assertThat(result.getApplicationNumber()).matches("APP-\\d{4}-[0-9A-F]{6}");
+  }
+
+  @Test
+  @DisplayName(
       "The one where two applications are submitted — each receives a distinct application number")
   void twoApplicationsGetDistinctApplicationNumbers() {
     var request1 =

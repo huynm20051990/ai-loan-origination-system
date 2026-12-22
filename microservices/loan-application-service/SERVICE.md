@@ -28,6 +28,7 @@ src/main/java/com/ai/loan/origination/system/loan/application/
     │   └── config/
     └── output/
         ├── persistence/    ← Repositories, JPA entities
+        ├── http/           ← HTTP client adapters (e.g. PropertyLookupHttpAdapter)
         └── config/
 ```
 

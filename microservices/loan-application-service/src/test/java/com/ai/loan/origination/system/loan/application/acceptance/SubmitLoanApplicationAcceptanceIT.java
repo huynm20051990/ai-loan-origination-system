@@ -13,16 +13,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** Acceptance tests for the Submit Loan Application feature. */
-@SpringBootTest(classes = {TestPropertyLookupConfig.class, TestSecurityConfig.class})
-@AutoConfigureMockMvc
 @DisplayName("Submit Loan Application")
 class SubmitLoanApplicationAcceptanceIT extends PostgresAcceptanceTest {
 

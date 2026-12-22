@@ -1,3 +1,10 @@
+buildscript {
+	repositories { gradlePluginPortal() }
+	dependencies {
+		classpath("info.solidsoft.gradle.pitest:gradle-pitest-plugin:1.15.0")
+	}
+}
+
 plugins {
 	java
 	id("org.springframework.boot") version "4.1.0"
@@ -41,3 +48,5 @@ dependencies {
 tasks.withType<Test> {
 	useJUnitPlatform()
 }
+
+apply(from = "pitest.gradle")
