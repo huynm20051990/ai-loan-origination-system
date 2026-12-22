@@ -126,5 +126,18 @@ services:
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USR} -d ${POSTGRES_DB}" ]
 
+  assessment-service:
+    build:
+      context: .
+      dockerfile: microservices/assessment-service/Dockerfile
+    image: ai-loan-origination-system/assessment-service
+    mem_limit: 512m
+    container_name: ai-loan-origination-system-assessment-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_CONFIG_LOCATION=file:/config-repo/assessment-service.yml
+    volumes:
+      - $PWD/config-repo:/config-repo
+
 volumes:
   keycloak-pg-data:
