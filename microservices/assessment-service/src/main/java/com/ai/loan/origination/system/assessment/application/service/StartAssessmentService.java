@@ -159,7 +159,7 @@ public class StartAssessmentService implements StartAssessmentUseCase {
 
     if (llmDecision.eligible()) {
       loanApplicationGateway.transitionApplicationStatus(
-          command.loanApplicationId(), LoanApplicationStatus.PENDING_APPROVAL);
+          command.loanApplicationId(), LoanApplicationStatus.PENDING_APPROVAL, null);
       Assessment eligible =
           new Assessment(
               assessmentId,
@@ -175,7 +175,7 @@ public class StartAssessmentService implements StartAssessmentUseCase {
       assessmentRepository.save(eligible);
     } else {
       loanApplicationGateway.transitionApplicationStatus(
-          command.loanApplicationId(), LoanApplicationStatus.INELIGIBLE);
+          command.loanApplicationId(), LoanApplicationStatus.INELIGIBLE, llmDecision.reason());
       Assessment ineligible =
           new Assessment(
               assessmentId,

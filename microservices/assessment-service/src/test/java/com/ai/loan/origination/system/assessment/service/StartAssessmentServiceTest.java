@@ -310,7 +310,7 @@ class StartAssessmentServiceTest {
 
     verify(assessmentRepository)
         .save(argThat(a -> a.status() == AssessmentStatus.FAILED && a.completedAt() != null));
-    verify(gatewayPort, times(0)).transitionApplicationStatus(any(), any());
+    verify(gatewayPort, times(0)).transitionApplicationStatus(any(), any(), any());
   }
 
   @Test
@@ -398,7 +398,8 @@ class StartAssessmentServiceTest {
 
     newService().startAssessment(new StartAssessmentCommand(appId, OWNER_ID));
 
-    verify(gatewayPort).transitionApplicationStatus(appId, LoanApplicationStatus.PENDING_APPROVAL);
+    verify(gatewayPort)
+        .transitionApplicationStatus(appId, LoanApplicationStatus.PENDING_APPROVAL, null);
     verify(assessmentRepository)
         .save(argThat(a -> a.status() == AssessmentStatus.ELIGIBLE && a.completedAt() != null));
   }

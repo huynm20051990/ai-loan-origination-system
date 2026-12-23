@@ -2,6 +2,7 @@ package com.ai.loan.origination.system.assessment.acceptance;
 
 import com.ai.loan.origination.system.assessment.application.port.output.LoanApplicationGatewayPort;
 import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationStatus;
+import jakarta.annotation.Nullable;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -163,7 +164,7 @@ class TestLoanApplicationGatewayConfig {
 
       @Override
       public void transitionApplicationStatus(
-          UUID loanApplicationId, LoanApplicationStatus newStatus) {
+          UUID loanApplicationId, LoanApplicationStatus newStatus, @Nullable String reason) {
         recordedTransitions.put(loanApplicationId, newStatus);
       }
     };
