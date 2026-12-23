@@ -103,8 +103,14 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_CONFIG_LOCATION=file:/config-repo/loan-application-service.yml
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USR=${POSTGRES_USR}
+      - POSTGRES_PWD=${POSTGRES_PWD}
     volumes:
       - $PWD/config-repo:/config-repo
+    depends_on:
+      loan-origination-pg:
+        condition: service_healthy
 
   loan-origination-pg:
     image: pgvector/pgvector:pg16
@@ -136,8 +142,14 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_CONFIG_LOCATION=file:/config-repo/assessment-service.yml
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USR=${POSTGRES_USR}
+      - POSTGRES_PWD=${POSTGRES_PWD}
     volumes:
       - $PWD/config-repo:/config-repo
+    depends_on:
+      loan-origination-pg:
+        condition: service_healthy
 
 volumes:
   keycloak-pg-data:

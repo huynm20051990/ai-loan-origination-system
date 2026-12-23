@@ -80,10 +80,10 @@
     <module name="RightCurly">
       <property name="id" value="RightCurlyAlone"/>
       <property name="option" value="alone"/>
-      <!-- RECORD_DEF, COMPACT_CTOR_DEF, CTOR_DEF, METHOD_DEF excluded: google-java-format keeps {} inline on empty bodies -->
+      <!-- RECORD_DEF, COMPACT_CTOR_DEF, CTOR_DEF, METHOD_DEF, INTERFACE_DEF excluded: google-java-format keeps {} inline on empty bodies -->
       <property name="tokens"
           value="CLASS_DEF, LITERAL_FOR, LITERAL_WHILE, STATIC_INIT,
-                 INSTANCE_INIT, ANNOTATION_DEF, ENUM_DEF, INTERFACE_DEF"/>
+                 INSTANCE_INIT, ANNOTATION_DEF, ENUM_DEF"/>
     </module>
 
     <!-- https://checkstyle.org/checks/whitespace/whitespacearound.html -->
