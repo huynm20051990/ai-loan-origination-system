@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -305,8 +304,8 @@ class StartAssessmentServiceTest {
   @Test
   @DisplayName(
       "The one where the Credit Report API throws a RuntimeException"
-          + " — FAILED assessment is saved and loan application is left in ASSESSING status")
-  void creditReportApiFailureSavesFailedAssessmentAndLeavesAppInAssessing() {
+          + " — FAILED assessment is saved and no loan application transition occurs")
+  void creditReportApiFailureSavesFailedAssessmentWithNoTransition() {
     UUID appId = UUID.randomUUID();
     given(gatewayPort.getLoanApplication(appId))
         .willReturn(loanApp(appId, LoanApplicationStatus.SUBMITTED, OWNER_ID));
@@ -318,12 +317,7 @@ class StartAssessmentServiceTest {
 
     verify(assessmentRepository)
         .save(argThat(a -> a.status() == AssessmentStatus.FAILED && a.completedAt() != null));
-    verify(gatewayPort, times(1))
-        .transitionApplicationStatus(appId, LoanApplicationStatus.ASSESSING, null);
-    verify(gatewayPort, times(0))
-        .transitionApplicationStatus(any(), eq(LoanApplicationStatus.PENDING_APPROVAL), any());
-    verify(gatewayPort, times(0))
-        .transitionApplicationStatus(any(), eq(LoanApplicationStatus.INELIGIBLE), any());
+    verify(gatewayPort, times(0)).transitionApplicationStatus(any(), any(), any());
   }
 
   @Test

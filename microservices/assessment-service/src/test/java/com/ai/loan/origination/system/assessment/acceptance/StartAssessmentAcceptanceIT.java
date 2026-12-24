@@ -504,8 +504,8 @@ class StartAssessmentAcceptanceIT extends AcceptanceTest {
     @Test
     @DisplayName(
         "The one where the Credit Report API times out"
-            + " — workflow stops and loan application is left in ASSESSING status")
-    void creditReportApiFailureHaltsWorkflowInAssessingStatus() throws Exception {
+            + " — workflow stops and no loan application status transition occurs")
+    void creditReportApiFailureHaltsWorkflowWithNoTransition() throws Exception {
       testCreditReportGatewayConfig.simulateFailure.set(true);
 
       MvcTestResult postResult =
@@ -523,19 +523,15 @@ class StartAssessmentAcceptanceIT extends AcceptanceTest {
 
       assertThat(postResult).hasStatus(HttpStatus.ACCEPTED);
       assertThat(testLoanApplicationGatewayConfig.recordedTransitions)
-          .as(
-              "Loan application must be transitioned to ASSESSING and left there when a third-party API fails")
-          .containsEntry(
-              TestLoanApplicationGatewayConfig.SUBMITTED_APP_CREDIT_REPORT_FAILS,
-              com.ai.loan.origination.system.assessment.domain.model.LoanApplicationStatus
-                  .ASSESSING);
+          .as("No loan application status transition must occur when a third-party API fails")
+          .doesNotContainKey(TestLoanApplicationGatewayConfig.SUBMITTED_APP_CREDIT_REPORT_FAILS);
     }
 
     @Test
     @DisplayName(
         "The one where the LLM returns a malformed response"
-            + " — workflow stops and loan application is left in ASSESSING status")
-    void llmMalformedResponseHaltsWorkflowInAssessingStatus() throws Exception {
+            + " — workflow stops and no loan application status transition occurs")
+    void llmMalformedResponseHaltsWorkflowWithNoTransition() throws Exception {
       testLlmGatewayConfig.simulateParseFailure.set(true);
 
       MvcTestResult postResult =
@@ -553,11 +549,8 @@ class StartAssessmentAcceptanceIT extends AcceptanceTest {
       assertThat(postResult).hasStatus(HttpStatus.ACCEPTED);
       assertThat(testLoanApplicationGatewayConfig.recordedTransitions)
           .as(
-              "Loan application must be transitioned to ASSESSING and left there when the LLM response is unparseable")
-          .containsEntry(
-              TestLoanApplicationGatewayConfig.SUBMITTED_APP_LLM_FAILS,
-              com.ai.loan.origination.system.assessment.domain.model.LoanApplicationStatus
-                  .ASSESSING);
+              "No loan application status transition must occur when the LLM response is unparseable")
+          .doesNotContainKey(TestLoanApplicationGatewayConfig.SUBMITTED_APP_LLM_FAILS);
     }
   }
 

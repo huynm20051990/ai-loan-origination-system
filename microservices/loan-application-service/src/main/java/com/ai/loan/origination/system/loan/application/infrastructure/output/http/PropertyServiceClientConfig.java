@@ -12,11 +12,7 @@ class PropertyServiceClientConfig {
 
   @Bean
   PropertyLookupPort propertyLookupPort(@Value("${services.property.base-url}") String baseUrl) {
-    RestClient restClient =
-        RestClient.builder()
-            .baseUrl(baseUrl)
-            .requestInterceptor(new BearerTokenPropagatingInterceptor())
-            .build();
+    RestClient restClient = RestClient.builder().baseUrl(baseUrl).build();
     return new PropertyLookupHttpAdapter(restClient);
   }
 }

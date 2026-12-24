@@ -6,43 +6,29 @@ import com.ai.loan.origination.system.assessment.domain.model.EmploymentHistory;
 import com.ai.loan.origination.system.assessment.domain.model.FinancialData;
 import com.ai.loan.origination.system.assessment.domain.model.LlmDecision;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.prompt.PromptTemplate;
+import org.springframework.http.MediaType;
+import org.springframework.web.client.RestClient;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Spring AI adapter that constructs a structured underwriting prompt from applicant data and
- * lending policies, calls the configured LLM via {@link ChatClient}, and parses the JSON response
- * into an {@link LlmDecision}.
+ * HTTP adapter that constructs a structured underwriting prompt from applicant data and lending
+ * policies, calls the LLM API, and parses the JSON response into an {@link LlmDecision}.
  *
- * <p>The prompt template is loaded from {@code prompts/underwriting-prompt.txt} under the
- * configured agentic base path. If the LLM response cannot be parsed into a valid decision, a
- * {@link RuntimeException} is thrown so the assessment workflow halts.
+ * <p>The adapter targets an OpenAI-compatible chat completions endpoint. If the LLM response cannot
+ * be parsed into a valid decision, a {@link RuntimeException} is thrown so the assessment workflow
+ * halts.
  */
 public class LlmGatewayAdapter implements LlmGatewayPort {
 
-  private final ChatClient chatClient;
+  private final RestClient llmClient;
   private final ObjectMapper objectMapper = new ObjectMapper();
-  private final String promptTemplate;
 
-  /** Creates the adapter with a pre-configured {@link ChatClient} and the agentic base path. */
-  public LlmGatewayAdapter(ChatClient chatClient, String agenticBasePath) {
-    this.chatClient = chatClient;
-    Path promptPath = Path.of(agenticBasePath, "prompts", "underwriting-prompt.txt");
-    try {
-      this.promptTemplate = Files.readString(promptPath, StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException("Failed to load underwriting prompt from " + promptPath, e);
-    }
+  /** Creates the adapter with a pre-configured RestClient pointing at the LLM API base URL. */
+  public LlmGatewayAdapter(RestClient llmClient) {
+    this.llmClient = llmClient;
   }
 
   @Override
@@ -52,15 +38,18 @@ public class LlmGatewayAdapter implements LlmGatewayPort {
       FinancialData financialData,
       List<String> policies) {
     String prompt = buildPrompt(creditReport, employmentHistory, financialData, policies);
-    String raw =
+    ChatCompletionResponse response =
         Objects.requireNonNull(
-            chatClient.prompt().user(prompt).call().content(),
-            "LLM returned an empty response body");
-    String content = stripMarkdownFences(raw);
+            llmClient
+                .post()
+                .uri("/v1/chat/completions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(new ChatCompletionRequest(List.of(new Message("user", prompt))))
+                .retrieve()
+                .body(ChatCompletionResponse.class),
+            "LLM API returned an empty response body");
+    String content = response.choices().get(0).message().content();
     LlmDecisionJson decision = objectMapper.readValue(content, LlmDecisionJson.class);
-    if (decision.eligible() == null) {
-      throw new RuntimeException("LLM response missing required 'eligible' field");
-    }
     return new LlmDecision(decision.eligible(), decision.reason());
   }
 
@@ -69,36 +58,57 @@ public class LlmGatewayAdapter implements LlmGatewayPort {
       EmploymentHistory employmentHistory,
       FinancialData financialData,
       List<String> policies) {
+    String applicantData =
+        """
+        creditScore: %d
+        totalDebt: %s
+        openAccounts: %d
+        currentEmployer: %s
+        yearsEmployed: %d
+        annualSalary: %s
+        monthlyIncome: %s
+        monthlyExpenses: %s
+        assets: %s"""
+            .formatted(
+                creditReport.creditScore(),
+                creditReport.totalDebt(),
+                creditReport.openAccounts(),
+                employmentHistory.currentEmployer(),
+                employmentHistory.yearsEmployed(),
+                employmentHistory.annualSalary(),
+                financialData.monthlyIncome(),
+                financialData.monthlyExpenses(),
+                financialData.assets());
     String policyList = policies.stream().map(p -> "- " + p).collect(Collectors.joining("\n"));
-    return new PromptTemplate(promptTemplate)
-        .render(
-            Map.of(
-                "creditScore", creditReport.creditScore(),
-                "totalDebt", creditReport.totalDebt(),
-                "openAccounts", creditReport.openAccounts(),
-                "currentEmployer", employmentHistory.currentEmployer(),
-                "yearsEmployed", employmentHistory.yearsEmployed(),
-                "annualSalary", employmentHistory.annualSalary(),
-                "monthlyIncome", financialData.monthlyIncome(),
-                "monthlyExpenses", financialData.monthlyExpenses(),
-                "assets", financialData.assets(),
-                "policies", policyList));
+    return """
+        You are an underwriter.
+        ---
+        Applicant Data:
+        %s
+        ---
+        Policies:
+        %s
+        ---
+        Output JSON only:
+        { "eligible": true|false, "reason": "<explanation>" }"""
+        .formatted(applicantData, policyList);
   }
 
-  /** Strips ```json ... ``` or ``` ... ``` markdown fences that some LLMs wrap responses in. */
-  private static String stripMarkdownFences(String text) {
-    String trimmed = text.strip();
-    if (trimmed.startsWith("```")) {
-      int firstNewline = trimmed.indexOf('\n');
-      int lastFence = trimmed.lastIndexOf("```");
-      if (firstNewline != -1 && lastFence > firstNewline) {
-        return trimmed.substring(firstNewline + 1, lastFence).strip();
-      }
-    }
-    return trimmed;
-  }
+  /** OpenAI-compatible chat completion request. */
+  record ChatCompletionRequest(List<Message> messages) {}
+
+  /** A single message in the conversation. */
+  record Message(String role, String content) {}
+
+  /** OpenAI-compatible chat completion response. */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  record ChatCompletionResponse(List<Choice> choices) {}
+
+  /** A single choice in the chat completion response. */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  record Choice(Message message) {}
 
   /** Parsed LLM decision JSON — intermediate before mapping to domain type. */
   @JsonIgnoreProperties(ignoreUnknown = true)
-  record LlmDecisionJson(Boolean eligible, String reason) {}
+  record LlmDecisionJson(boolean eligible, String reason) {}
 }
