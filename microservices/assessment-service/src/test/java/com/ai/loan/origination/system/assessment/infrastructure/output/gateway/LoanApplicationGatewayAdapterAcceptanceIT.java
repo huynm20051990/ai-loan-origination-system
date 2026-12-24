@@ -9,6 +9,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationData;
 import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationStatus;
 import com.ai.loan.origination.system.util.exception.InvalidStateTransitionException;
 import com.ai.loan.origination.system.util.exception.ResourceNotFoundException;
@@ -51,9 +52,9 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
 
   @Nested
   @DisplayName(
-      "Must retrieve the application status and owner ID"
-          + " by calling GET /api/v1/loan-applications/{id}")
-  class MustRetrieveApplicationStatusAndOwnerId {
+      "Must retrieve the application snapshot"
+          + " by calling GET /api/v1/loan-applications/{id} exactly once")
+  class MustRetrieveApplicationSnapshot {
 
     private static final String RESPONSE_BODY =
         """
@@ -64,7 +65,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
           "fullName": "Alice Borrower",
           "email": "alice@example.com",
           "dateOfBirth": "1985-03-15",
-          "ssn": "***-**-6789",
+          "ssn": "123-45-6789",
           "propertyId": "d290f1ee-6c54-4b01-90e6-d701748f0851",
           "loanAmount": "350000.00",
           "status": { "value": "SUBMITTED", "displayName": "Submitted" },
@@ -75,21 +76,19 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
     @Test
     @DisplayName(
         "The one where loan-application-service returns 200"
-            + " — the adapter maps status.value to LoanApplicationStatus"
-            + " and returns borrowerId as the owner ID")
-    void returns200MapsStatusAndBorrowerId() {
-      server
-          .expect(requestTo(BASE_URL + "/api/v1/loan-applications/" + LOAN_APP_ID))
-          .andRespond(withSuccess(RESPONSE_BODY, MediaType.APPLICATION_JSON));
+            + " — the adapter maps all fields into a single LoanApplicationData in one HTTP call")
+    void returns200MapsAllFields() {
       server
           .expect(requestTo(BASE_URL + "/api/v1/loan-applications/" + LOAN_APP_ID))
           .andRespond(withSuccess(RESPONSE_BODY, MediaType.APPLICATION_JSON));
 
-      LoanApplicationStatus status = adapter.getApplicationStatus(LOAN_APP_ID);
-      String ownerId = adapter.getApplicationOwnerId(LOAN_APP_ID);
+      LoanApplicationData data = adapter.getLoanApplication(LOAN_APP_ID);
 
-      assertThat(status).isEqualTo(LoanApplicationStatus.SUBMITTED);
-      assertThat(ownerId).isEqualTo("borrower-a-user-id");
+      assertThat(data.status()).isEqualTo(LoanApplicationStatus.SUBMITTED);
+      assertThat(data.borrowerId()).isEqualTo("borrower-a-user-id");
+      assertThat(data.fullName()).isEqualTo("Alice Borrower");
+      assertThat(data.dateOfBirth()).isEqualTo("1985-03-15");
+      assertThat(data.ssn()).isEqualTo("123-45-6789");
       server.verify();
     }
 
@@ -102,7 +101,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
           .expect(requestTo(BASE_URL + "/api/v1/loan-applications/" + UNKNOWN_ID))
           .andRespond(withStatus(HttpStatus.NOT_FOUND));
 
-      assertThatThrownBy(() -> adapter.getApplicationStatus(UNKNOWN_ID))
+      assertThatThrownBy(() -> adapter.getLoanApplication(UNKNOWN_ID))
           .isInstanceOf(ResourceNotFoundException.class);
     }
   }
@@ -123,7 +122,13 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
     void statusMappings(String apiValue, String expectedDomainStatus) {
       String responseBody =
           """
-          { "status": { "value": "%s", "displayName": "Whatever" }, "borrowerId": "test-borrower" }
+          {
+            "status": { "value": "%s", "displayName": "Whatever" },
+            "borrowerId": "test-borrower",
+            "fullName": "Test Borrower",
+            "dateOfBirth": "1990-01-01",
+            "ssn": "000-00-0000"
+          }
           """
               .formatted(apiValue);
 
@@ -131,9 +136,9 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
           .expect(requestTo(BASE_URL + "/api/v1/loan-applications/" + LOAN_APP_ID))
           .andRespond(withSuccess(responseBody, MediaType.APPLICATION_JSON));
 
-      LoanApplicationStatus status = adapter.getApplicationStatus(LOAN_APP_ID);
+      LoanApplicationData data = adapter.getLoanApplication(LOAN_APP_ID);
 
-      assertThat(status).isEqualTo(LoanApplicationStatus.valueOf(expectedDomainStatus));
+      assertThat(data.status()).isEqualTo(LoanApplicationStatus.valueOf(expectedDomainStatus));
       server.verify();
     }
 
@@ -147,11 +152,17 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
           .andRespond(
               withSuccess(
                   """
-                  { "status": { "value": "CLOSED", "displayName": "Closed" }, "borrowerId": "test-borrower" }
+                  {
+                    "status": { "value": "CLOSED", "displayName": "Closed" },
+                    "borrowerId": "test-borrower",
+                    "fullName": "Test Borrower",
+                    "dateOfBirth": "1990-01-01",
+                    "ssn": "000-00-0000"
+                  }
                   """,
                   MediaType.APPLICATION_JSON));
 
-      assertThatThrownBy(() -> adapter.getApplicationStatus(LOAN_APP_ID))
+      assertThatThrownBy(() -> adapter.getLoanApplication(LOAN_APP_ID))
           .isInstanceOf(IllegalStateException.class);
     }
   }
@@ -239,7 +250,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
           .expect(requestTo(BASE_URL + "/api/v1/loan-applications/" + LOAN_APP_ID))
           .andRespond(withException(new IOException("Connection timed out")));
 
-      assertThatThrownBy(() -> adapter.getApplicationStatus(LOAN_APP_ID))
+      assertThatThrownBy(() -> adapter.getLoanApplication(LOAN_APP_ID))
           .isInstanceOf(RuntimeException.class)
           .isNotInstanceOf(ResourceNotFoundException.class);
     }
