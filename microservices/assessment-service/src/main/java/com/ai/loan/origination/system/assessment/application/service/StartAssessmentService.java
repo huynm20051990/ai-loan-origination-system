@@ -16,6 +16,7 @@ import com.ai.loan.origination.system.assessment.domain.model.CreditReport;
 import com.ai.loan.origination.system.assessment.domain.model.EmploymentHistory;
 import com.ai.loan.origination.system.assessment.domain.model.FinancialData;
 import com.ai.loan.origination.system.assessment.domain.model.LlmDecision;
+import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationData;
 import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationStatus;
 import com.ai.loan.origination.system.util.exception.ForbiddenException;
 import com.ai.loan.origination.system.util.exception.InvalidStateTransitionException;
@@ -64,15 +65,16 @@ public class StartAssessmentService implements StartAssessmentUseCase {
    */
   @Override
   public Assessment startAssessment(StartAssessmentCommand command) {
-    LoanApplicationStatus status =
-        loanApplicationGateway.getApplicationStatus(command.loanApplicationId());
-    if (status != LoanApplicationStatus.SUBMITTED && status != LoanApplicationStatus.ASSESSING) {
+    LoanApplicationData loanApp =
+        loanApplicationGateway.getLoanApplication(command.loanApplicationId());
+
+    if (loanApp.status() != LoanApplicationStatus.SUBMITTED
+        && loanApp.status() != LoanApplicationStatus.ASSESSING) {
       throw new InvalidStateTransitionException(
-          "Assessment cannot be started: loan application is in " + status + " status");
+          "Assessment cannot be started: loan application is in " + loanApp.status() + " status");
     }
 
-    String ownerId = loanApplicationGateway.getApplicationOwnerId(command.loanApplicationId());
-    if (!ownerId.equals(command.callerId())) {
+    if (!loanApp.borrowerId().equals(command.callerId())) {
       throw new ForbiddenException(
           "Access denied to loan application " + command.loanApplicationId());
     }
@@ -93,7 +95,7 @@ public class StartAssessmentService implements StartAssessmentUseCase {
             null);
     assessmentRepository.save(initial);
 
-    if (!identityCheckGateway.checkIdentity(command.loanApplicationId())) {
+    if (!identityCheckGateway.checkIdentity(loanApp)) {
       Assessment ineligible =
           new Assessment(
               assessmentId,
@@ -115,10 +117,9 @@ public class StartAssessmentService implements StartAssessmentUseCase {
     FinancialData financialData;
     List<String> policies;
     try {
-      creditReport = creditReportGateway.getCreditReport(command.loanApplicationId());
-      employmentHistory =
-          employmentHistoryGateway.getEmploymentHistory(command.loanApplicationId());
-      financialData = financialDataGateway.getFinancialData(command.loanApplicationId());
+      creditReport = creditReportGateway.getCreditReport(loanApp);
+      employmentHistory = employmentHistoryGateway.getEmploymentHistory(loanApp);
+      financialData = financialDataGateway.getFinancialData(loanApp);
       policies = policyStoreGateway.getPolicies();
     } catch (RuntimeException e) {
       assessmentRepository.save(

@@ -20,7 +20,7 @@ class TestCreditReportGatewayConfig {
 
   @Bean
   CreditReportGatewayPort creditReportGatewayPort() {
-    return loanApplicationId -> {
+    return loanApplication -> {
       if (simulateFailure.get()) {
         throw new RuntimeException("Simulated Credit Report API timeout");
       }

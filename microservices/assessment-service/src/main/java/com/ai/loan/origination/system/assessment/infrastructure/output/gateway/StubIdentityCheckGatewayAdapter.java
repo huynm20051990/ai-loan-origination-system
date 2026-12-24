@@ -1,7 +1,7 @@
 package com.ai.loan.origination.system.assessment.infrastructure.output.gateway;
 
 import com.ai.loan.origination.system.assessment.application.port.output.IdentityCheckGatewayPort;
-import java.util.UUID;
+import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,11 +18,11 @@ public class StubIdentityCheckGatewayAdapter implements IdentityCheckGatewayPort
   private static final Logger log = LoggerFactory.getLogger(StubIdentityCheckGatewayAdapter.class);
 
   @Override
-  public boolean checkIdentity(UUID loanApplicationId) {
+  public boolean checkIdentity(LoanApplicationData loanApplication) {
     log.warn(
-        "StubIdentityCheckGatewayAdapter: returning true for loanApplicationId={}."
+        "StubIdentityCheckGatewayAdapter: returning true for borrowerId={}."
             + " Replace with real adapter when endpoint is available.",
-        loanApplicationId);
+        loanApplication.borrowerId());
     return true;
   }
 }

@@ -1,15 +1,15 @@
 package com.ai.loan.origination.system.assessment.application.port.output;
 
-import java.util.UUID;
+import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationData;
 
 /** Secondary port — performs identity verification for a loan applicant. */
 public interface IdentityCheckGatewayPort {
 
   /**
-   * Verifies the identity of the borrower associated with the given loan application.
+   * Verifies the identity of the borrower using the pre-fetched loan application data.
    *
-   * @param loanApplicationId the ID of the loan application whose borrower is to be verified
+   * @param loanApplication the loan application snapshot containing borrower PII
    * @return {@code true} if identity verification passed, {@code false} otherwise
    */
-  boolean checkIdentity(UUID loanApplicationId);
+  boolean checkIdentity(LoanApplicationData loanApplication);
 }

@@ -7,16 +7,17 @@ import org.springframework.context.annotation.Bean;
 /**
  * Stub {@link IdentityCheckGatewayPort} for acceptance tests.
  *
- * <p>Returns {@code false} for {@link
- * TestLoanApplicationGatewayConfig#SUBMITTED_APP_IDENTITY_FAILS} and {@code true} for all other
- * loan application IDs.
+ * <p>Returns {@code false} when the loan application carries {@link
+ * TestLoanApplicationGatewayConfig#IDENTITY_FAIL_SSN} (i.e. the {@link
+ * TestLoanApplicationGatewayConfig#SUBMITTED_APP_IDENTITY_FAILS} sentinel), and {@code true} for
+ * all other applications.
  */
 @TestConfiguration
 class TestIdentityCheckConfig {
 
   @Bean
   IdentityCheckGatewayPort identityCheckGatewayPort() {
-    return loanApplicationId ->
-        !TestLoanApplicationGatewayConfig.SUBMITTED_APP_IDENTITY_FAILS.equals(loanApplicationId);
+    return loanApplication ->
+        !TestLoanApplicationGatewayConfig.IDENTITY_FAIL_SSN.equals(loanApplication.ssn());
   }
 }

@@ -1,6 +1,7 @@
 package com.ai.loan.origination.system.assessment.acceptance;
 
 import com.ai.loan.origination.system.assessment.application.port.output.LoanApplicationGatewayPort;
+import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationData;
 import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationStatus;
 import jakarta.annotation.Nullable;
 import java.util.Map;
@@ -12,7 +13,7 @@ import org.springframework.context.annotation.Bean;
 /**
  * Stub {@link LoanApplicationGatewayPort} for acceptance tests.
  *
- * <p>Each sentinel UUID maps to a fixed {@link LoanApplicationStatus} so acceptance tests can
+ * <p>Each sentinel UUID maps to a fixed {@link LoanApplicationData} so acceptance tests can
  * exercise every status branch without a real loan-application-service.
  *
  * <p>{@link #recordedTransitions} captures every {@code transitionApplicationStatus} call so tests
@@ -92,7 +93,7 @@ class TestLoanApplicationGatewayConfig {
 
   /**
    * The Keycloak subject (user ID) of borrower A, who owns {@link
-   * #SUBMITTED_APP_OWNED_BY_BORROWER_A} and {@link #SUBMITTED_APP_IDENTITY_FAILS}.
+   * #SUBMITTED_APP_OWNED_BY_BORROWER_A} and all {@code SUBMITTED_APP_*} sentinel UUIDs.
    */
   static final String BORROWER_A_ID = "borrower-a-user-id";
 
@@ -108,58 +109,64 @@ class TestLoanApplicationGatewayConfig {
    */
   final Map<UUID, LoanApplicationStatus> recordedTransitions = new ConcurrentHashMap<>();
 
-  private static final Map<UUID, LoanApplicationStatus> STATUS_BY_ID =
+  private static final Map<UUID, LoanApplicationData> LOAN_APP_BY_ID =
       Map.ofEntries(
-          Map.entry(SUBMITTED_APP_ID, LoanApplicationStatus.SUBMITTED),
-          Map.entry(ASSESSING_APP_ID, LoanApplicationStatus.ASSESSING),
-          Map.entry(PENDING_APPROVAL_APP_ID, LoanApplicationStatus.PENDING_APPROVAL),
-          Map.entry(INELIGIBLE_APP_ID, LoanApplicationStatus.INELIGIBLE),
-          Map.entry(APPROVED_APP_ID, LoanApplicationStatus.APPROVED),
-          Map.entry(DENIED_APP_ID, LoanApplicationStatus.DENIED),
-          Map.entry(SUBMITTED_APP_OWNED_BY_BORROWER_A, LoanApplicationStatus.SUBMITTED),
-          Map.entry(SUBMITTED_APP_IDENTITY_FAILS, LoanApplicationStatus.SUBMITTED),
-          Map.entry(SUBMITTED_APP_DATA_GATHERING, LoanApplicationStatus.SUBMITTED),
-          Map.entry(SUBMITTED_APP_POLICY_LOOKUP, LoanApplicationStatus.SUBMITTED),
-          Map.entry(SUBMITTED_APP_LLM_FAILS, LoanApplicationStatus.SUBMITTED),
-          Map.entry(SUBMITTED_APP_LLM_ELIGIBLE, LoanApplicationStatus.SUBMITTED),
-          Map.entry(SUBMITTED_APP_LLM_INELIGIBLE, LoanApplicationStatus.SUBMITTED),
-          Map.entry(SUBMITTED_APP_SSN_LEAK, LoanApplicationStatus.SUBMITTED),
-          Map.entry(SUBMITTED_APP_CREDIT_REPORT_FAILS, LoanApplicationStatus.SUBMITTED));
+          Map.entry(SUBMITTED_APP_ID, app(LoanApplicationStatus.SUBMITTED, DEFAULT_TEST_BORROWER)),
+          Map.entry(ASSESSING_APP_ID, app(LoanApplicationStatus.ASSESSING, DEFAULT_TEST_BORROWER)),
+          Map.entry(
+              PENDING_APPROVAL_APP_ID,
+              app(LoanApplicationStatus.PENDING_APPROVAL, DEFAULT_TEST_BORROWER)),
+          Map.entry(
+              INELIGIBLE_APP_ID, app(LoanApplicationStatus.INELIGIBLE, DEFAULT_TEST_BORROWER)),
+          Map.entry(APPROVED_APP_ID, app(LoanApplicationStatus.APPROVED, DEFAULT_TEST_BORROWER)),
+          Map.entry(DENIED_APP_ID, app(LoanApplicationStatus.DENIED, DEFAULT_TEST_BORROWER)),
+          Map.entry(
+              SUBMITTED_APP_OWNED_BY_BORROWER_A,
+              app(LoanApplicationStatus.SUBMITTED, BORROWER_A_ID)),
+          Map.entry(
+              SUBMITTED_APP_IDENTITY_FAILS,
+              appIdentityFails(LoanApplicationStatus.SUBMITTED, BORROWER_A_ID)),
+          Map.entry(
+              SUBMITTED_APP_DATA_GATHERING, app(LoanApplicationStatus.SUBMITTED, BORROWER_A_ID)),
+          Map.entry(
+              SUBMITTED_APP_POLICY_LOOKUP, app(LoanApplicationStatus.SUBMITTED, BORROWER_A_ID)),
+          Map.entry(SUBMITTED_APP_LLM_FAILS, app(LoanApplicationStatus.SUBMITTED, BORROWER_A_ID)),
+          Map.entry(
+              SUBMITTED_APP_LLM_ELIGIBLE, app(LoanApplicationStatus.SUBMITTED, BORROWER_A_ID)),
+          Map.entry(
+              SUBMITTED_APP_LLM_INELIGIBLE, app(LoanApplicationStatus.SUBMITTED, BORROWER_A_ID)),
+          Map.entry(SUBMITTED_APP_SSN_LEAK, app(LoanApplicationStatus.SUBMITTED, BORROWER_A_ID)),
+          Map.entry(
+              SUBMITTED_APP_CREDIT_REPORT_FAILS,
+              app(LoanApplicationStatus.SUBMITTED, BORROWER_A_ID)));
 
-  private static final Map<UUID, String> OWNER_BY_ID =
-      Map.ofEntries(
-          Map.entry(SUBMITTED_APP_ID, DEFAULT_TEST_BORROWER),
-          Map.entry(ASSESSING_APP_ID, DEFAULT_TEST_BORROWER),
-          Map.entry(SUBMITTED_APP_OWNED_BY_BORROWER_A, BORROWER_A_ID),
-          Map.entry(SUBMITTED_APP_IDENTITY_FAILS, BORROWER_A_ID),
-          Map.entry(SUBMITTED_APP_DATA_GATHERING, BORROWER_A_ID),
-          Map.entry(SUBMITTED_APP_POLICY_LOOKUP, BORROWER_A_ID),
-          Map.entry(SUBMITTED_APP_LLM_FAILS, BORROWER_A_ID),
-          Map.entry(SUBMITTED_APP_LLM_ELIGIBLE, BORROWER_A_ID),
-          Map.entry(SUBMITTED_APP_LLM_INELIGIBLE, BORROWER_A_ID),
-          Map.entry(SUBMITTED_APP_SSN_LEAK, BORROWER_A_ID),
-          Map.entry(SUBMITTED_APP_CREDIT_REPORT_FAILS, BORROWER_A_ID));
+  private static LoanApplicationData app(LoanApplicationStatus status, String borrowerId) {
+    return new LoanApplicationData(
+        status, borrowerId, "Test Borrower", "1990-01-01", "000-00-0000");
+  }
+
+  /**
+   * Builds a loan application snapshot with a sentinel SSN that causes the identity check stub to
+   * return {@code false}, simulating a failed identity verification.
+   */
+  static final String IDENTITY_FAIL_SSN = "IDENTITY-FAIL-SENTINEL";
+
+  private static LoanApplicationData appIdentityFails(
+      LoanApplicationStatus status, String borrowerId) {
+    return new LoanApplicationData(
+        status, borrowerId, "Test Borrower", "1990-01-01", IDENTITY_FAIL_SSN);
+  }
 
   @Bean
   LoanApplicationGatewayPort loanApplicationGatewayPort() {
     return new LoanApplicationGatewayPort() {
       @Override
-      public LoanApplicationStatus getApplicationStatus(UUID loanApplicationId) {
-        LoanApplicationStatus status = STATUS_BY_ID.get(loanApplicationId);
-        if (status == null) {
+      public LoanApplicationData getLoanApplication(UUID loanApplicationId) {
+        LoanApplicationData data = LOAN_APP_BY_ID.get(loanApplicationId);
+        if (data == null) {
           throw new IllegalArgumentException("Unknown sentinel UUID: " + loanApplicationId);
         }
-        return status;
-      }
-
-      @Override
-      public String getApplicationOwnerId(UUID loanApplicationId) {
-        String owner = OWNER_BY_ID.get(loanApplicationId);
-        if (owner == null) {
-          throw new IllegalArgumentException(
-              "No owner configured for sentinel UUID: " + loanApplicationId);
-        }
-        return owner;
+        return data;
       }
 
       @Override

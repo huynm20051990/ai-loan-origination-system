@@ -1,6 +1,7 @@
 package com.ai.loan.origination.system.assessment.infrastructure.output.gateway;
 
 import com.ai.loan.origination.system.assessment.application.port.output.LoanApplicationGatewayPort;
+import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationData;
 import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationStatus;
 import com.ai.loan.origination.system.util.exception.InvalidStateTransitionException;
 import com.ai.loan.origination.system.util.exception.ResourceNotFoundException;
@@ -25,19 +26,18 @@ public class LoanApplicationGatewayAdapter implements LoanApplicationGatewayPort
   }
 
   @Override
-  public LoanApplicationStatus getApplicationStatus(UUID loanApplicationId) {
-    String statusValue = fetchApplication(loanApplicationId).status().value();
+  public LoanApplicationData getLoanApplication(UUID loanApplicationId) {
+    LoanAppDetails details = fetchApplication(loanApplicationId);
+    String statusValue = details.status().value();
+    LoanApplicationStatus status;
     try {
-      return LoanApplicationStatus.valueOf(statusValue);
+      status = LoanApplicationStatus.valueOf(statusValue);
     } catch (IllegalArgumentException e) {
       throw new IllegalStateException(
           "Unrecognised loan application status from API: " + statusValue);
     }
-  }
-
-  @Override
-  public String getApplicationOwnerId(UUID loanApplicationId) {
-    return fetchApplication(loanApplicationId).borrowerId();
+    return new LoanApplicationData(
+        status, details.borrowerId(), details.fullName(), details.dateOfBirth(), details.ssn());
   }
 
   @Override
@@ -80,10 +80,12 @@ public class LoanApplicationGatewayAdapter implements LoanApplicationGatewayPort
   }
 
   /**
-   * Minimal projection of a loan-application-service response — only the fields this adapter needs.
+   * Full projection of a loan-application-service response — all fields needed by the assessment
+   * workflow.
    */
   @JsonIgnoreProperties(ignoreUnknown = true)
-  record LoanAppDetails(StatusValue status, String borrowerId) {
+  record LoanAppDetails(
+      StatusValue status, String borrowerId, String fullName, String dateOfBirth, String ssn) {
 
     /** Projection of the nested status object; only the machine-readable value is needed. */
     @JsonIgnoreProperties(ignoreUnknown = true)

@@ -2,8 +2,8 @@ package com.ai.loan.origination.system.assessment.infrastructure.output.gateway;
 
 import com.ai.loan.origination.system.assessment.application.port.output.EmploymentHistoryGatewayPort;
 import com.ai.loan.origination.system.assessment.domain.model.EmploymentHistory;
+import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationData;
 import java.math.BigDecimal;
-import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,11 +21,11 @@ public class StubEmploymentHistoryGatewayAdapter implements EmploymentHistoryGat
       LoggerFactory.getLogger(StubEmploymentHistoryGatewayAdapter.class);
 
   @Override
-  public EmploymentHistory getEmploymentHistory(UUID loanApplicationId) {
+  public EmploymentHistory getEmploymentHistory(LoanApplicationData loanApplication) {
     log.warn(
         "StubEmploymentHistoryGatewayAdapter: returning hardcoded EmploymentHistory for"
-            + " loanApplicationId={}. Replace with real adapter when endpoint is available.",
-        loanApplicationId);
+            + " borrowerId={}. Replace with real adapter when endpoint is available.",
+        loanApplication.borrowerId());
     return new EmploymentHistory("Acme Corp", 5, new BigDecimal("95000.00"));
   }
 }

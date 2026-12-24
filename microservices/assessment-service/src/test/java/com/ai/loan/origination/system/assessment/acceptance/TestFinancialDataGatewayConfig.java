@@ -16,7 +16,7 @@ class TestFinancialDataGatewayConfig {
 
   @Bean
   FinancialDataGatewayPort financialDataGatewayPort() {
-    return loanApplicationId ->
+    return loanApplication ->
         new FinancialData(
             new BigDecimal("7916.67"), new BigDecimal("3200.00"), new BigDecimal("120000.00"));
   }

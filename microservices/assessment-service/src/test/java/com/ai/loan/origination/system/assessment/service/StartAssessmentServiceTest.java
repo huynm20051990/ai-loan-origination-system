@@ -25,6 +25,7 @@ import com.ai.loan.origination.system.assessment.domain.model.CreditReport;
 import com.ai.loan.origination.system.assessment.domain.model.EmploymentHistory;
 import com.ai.loan.origination.system.assessment.domain.model.FinancialData;
 import com.ai.loan.origination.system.assessment.domain.model.LlmDecision;
+import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationData;
 import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationStatus;
 import com.ai.loan.origination.system.util.exception.ForbiddenException;
 import com.ai.loan.origination.system.util.exception.InvalidStateTransitionException;
@@ -45,6 +46,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class StartAssessmentServiceTest {
 
   private static final String OWNER_ID = "owner-user-id";
+  private static final String FULL_NAME = "Jane Doe";
+  private static final String DATE_OF_BIRTH = "1990-05-15";
+  private static final String SSN = "000-00-0000";
 
   @Mock private LoanApplicationGatewayPort gatewayPort;
   @Mock private IdentityCheckGatewayPort identityCheckPort;
@@ -62,14 +66,14 @@ class StartAssessmentServiceTest {
   @DisplayName("Allowed statuses — service proceeds without exception")
   void proceedsForAllowedStatuses(LoanApplicationStatus allowedStatus) {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId)).willReturn(allowedStatus);
-    given(gatewayPort.getApplicationOwnerId(appId)).willReturn(OWNER_ID);
-    given(identityCheckPort.checkIdentity(appId)).willReturn(true);
-    given(creditReportPort.getCreditReport(appId))
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, allowedStatus, OWNER_ID));
+    given(identityCheckPort.checkIdentity(any(LoanApplicationData.class))).willReturn(true);
+    given(creditReportPort.getCreditReport(any(LoanApplicationData.class)))
         .willReturn(new CreditReport(700, BigDecimal.ZERO, 0));
-    given(employmentHistoryPort.getEmploymentHistory(appId))
+    given(employmentHistoryPort.getEmploymentHistory(any(LoanApplicationData.class)))
         .willReturn(new EmploymentHistory("Employer", 0, BigDecimal.ZERO));
-    given(financialDataPort.getFinancialData(appId))
+    given(financialDataPort.getFinancialData(any(LoanApplicationData.class)))
         .willReturn(new FinancialData(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
     given(policyStorePort.getPolicies()).willReturn(List.of("Policy"));
     given(llmGatewayPort.assess(any(), any(), any(), any()))
@@ -85,8 +89,8 @@ class StartAssessmentServiceTest {
           + " — service throws InvalidStateTransitionException")
   void rejectsWhenApplicationIsPendingApproval() {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId))
-        .willReturn(LoanApplicationStatus.PENDING_APPROVAL);
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, LoanApplicationStatus.PENDING_APPROVAL, OWNER_ID));
 
     assertThatThrownBy(
             () -> newService().startAssessment(new StartAssessmentCommand(appId, OWNER_ID)))
@@ -97,8 +101,8 @@ class StartAssessmentServiceTest {
   @DisplayName("The one where the caller is not the owner — service throws ForbiddenException")
   void rejectsWhenCallerIsNotOwner() {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId)).willReturn(LoanApplicationStatus.SUBMITTED);
-    given(gatewayPort.getApplicationOwnerId(appId)).willReturn(OWNER_ID);
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, LoanApplicationStatus.SUBMITTED, OWNER_ID));
 
     assertThatThrownBy(
             () ->
@@ -113,14 +117,14 @@ class StartAssessmentServiceTest {
           + " — returns an Assessment record in ASSESSING status")
   void returnsAssessmentInAssessingStatus() {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId)).willReturn(LoanApplicationStatus.SUBMITTED);
-    given(gatewayPort.getApplicationOwnerId(appId)).willReturn(OWNER_ID);
-    given(identityCheckPort.checkIdentity(appId)).willReturn(true);
-    given(creditReportPort.getCreditReport(appId))
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, LoanApplicationStatus.SUBMITTED, OWNER_ID));
+    given(identityCheckPort.checkIdentity(any(LoanApplicationData.class))).willReturn(true);
+    given(creditReportPort.getCreditReport(any(LoanApplicationData.class)))
         .willReturn(new CreditReport(700, BigDecimal.ZERO, 0));
-    given(employmentHistoryPort.getEmploymentHistory(appId))
+    given(employmentHistoryPort.getEmploymentHistory(any(LoanApplicationData.class)))
         .willReturn(new EmploymentHistory("Employer", 0, BigDecimal.ZERO));
-    given(financialDataPort.getFinancialData(appId))
+    given(financialDataPort.getFinancialData(any(LoanApplicationData.class)))
         .willReturn(new FinancialData(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
     given(policyStorePort.getPolicies()).willReturn(List.of("Policy"));
     given(llmGatewayPort.assess(any(), any(), any(), any()))
@@ -140,9 +144,9 @@ class StartAssessmentServiceTest {
           + " — INELIGIBLE assessment with reason and completedAt is saved to the repository")
   void identityCheckFailureSavesIneligibleAssessment() {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId)).willReturn(LoanApplicationStatus.SUBMITTED);
-    given(gatewayPort.getApplicationOwnerId(appId)).willReturn(OWNER_ID);
-    given(identityCheckPort.checkIdentity(appId)).willReturn(false);
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, LoanApplicationStatus.SUBMITTED, OWNER_ID));
+    given(identityCheckPort.checkIdentity(any(LoanApplicationData.class))).willReturn(false);
 
     newService().startAssessment(new StartAssessmentCommand(appId, OWNER_ID));
 
@@ -159,14 +163,14 @@ class StartAssessmentServiceTest {
   @DisplayName("The one where startAssessment completes — assessment is saved to the repository")
   void assessmentIsSavedToRepository() {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId)).willReturn(LoanApplicationStatus.SUBMITTED);
-    given(gatewayPort.getApplicationOwnerId(appId)).willReturn(OWNER_ID);
-    given(identityCheckPort.checkIdentity(appId)).willReturn(true);
-    given(creditReportPort.getCreditReport(appId))
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, LoanApplicationStatus.SUBMITTED, OWNER_ID));
+    given(identityCheckPort.checkIdentity(any(LoanApplicationData.class))).willReturn(true);
+    given(creditReportPort.getCreditReport(any(LoanApplicationData.class)))
         .willReturn(new CreditReport(700, BigDecimal.ZERO, 0));
-    given(employmentHistoryPort.getEmploymentHistory(appId))
+    given(employmentHistoryPort.getEmploymentHistory(any(LoanApplicationData.class)))
         .willReturn(new EmploymentHistory("Employer", 0, BigDecimal.ZERO));
-    given(financialDataPort.getFinancialData(appId))
+    given(financialDataPort.getFinancialData(any(LoanApplicationData.class)))
         .willReturn(new FinancialData(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
     given(policyStorePort.getPolicies()).willReturn(List.of("Policy"));
     given(llmGatewayPort.assess(any(), any(), any(), any()))
@@ -183,14 +187,14 @@ class StartAssessmentServiceTest {
           + " — credit report, employment history, and financial data are saved in the assessment")
   void dataGatheredWhenIdentityPasses() {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId)).willReturn(LoanApplicationStatus.SUBMITTED);
-    given(gatewayPort.getApplicationOwnerId(appId)).willReturn(OWNER_ID);
-    given(identityCheckPort.checkIdentity(appId)).willReturn(true);
-    given(creditReportPort.getCreditReport(appId))
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, LoanApplicationStatus.SUBMITTED, OWNER_ID));
+    given(identityCheckPort.checkIdentity(any(LoanApplicationData.class))).willReturn(true);
+    given(creditReportPort.getCreditReport(any(LoanApplicationData.class)))
         .willReturn(new CreditReport(740, new BigDecimal("45000.00"), 3));
-    given(employmentHistoryPort.getEmploymentHistory(appId))
+    given(employmentHistoryPort.getEmploymentHistory(any(LoanApplicationData.class)))
         .willReturn(new EmploymentHistory("Acme Corp", 5, new BigDecimal("95000.00")));
-    given(financialDataPort.getFinancialData(appId))
+    given(financialDataPort.getFinancialData(any(LoanApplicationData.class)))
         .willReturn(
             new FinancialData(
                 new BigDecimal("7916.67"), new BigDecimal("3200.00"), new BigDecimal("120000.00")));
@@ -220,14 +224,14 @@ class StartAssessmentServiceTest {
           + " — the saved assessment carries the LlmDecision result")
   void assessmentCarriesLlmDecisionFromGateway() {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId)).willReturn(LoanApplicationStatus.SUBMITTED);
-    given(gatewayPort.getApplicationOwnerId(appId)).willReturn(OWNER_ID);
-    given(identityCheckPort.checkIdentity(appId)).willReturn(true);
-    given(creditReportPort.getCreditReport(appId))
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, LoanApplicationStatus.SUBMITTED, OWNER_ID));
+    given(identityCheckPort.checkIdentity(any(LoanApplicationData.class))).willReturn(true);
+    given(creditReportPort.getCreditReport(any(LoanApplicationData.class)))
         .willReturn(new CreditReport(700, BigDecimal.ZERO, 0));
-    given(employmentHistoryPort.getEmploymentHistory(appId))
+    given(employmentHistoryPort.getEmploymentHistory(any(LoanApplicationData.class)))
         .willReturn(new EmploymentHistory("Employer", 0, BigDecimal.ZERO));
-    given(financialDataPort.getFinancialData(appId))
+    given(financialDataPort.getFinancialData(any(LoanApplicationData.class)))
         .willReturn(new FinancialData(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
     given(policyStorePort.getPolicies()).willReturn(List.of("Policy"));
     given(llmGatewayPort.assess(any(), any(), any(), any()))
@@ -250,17 +254,20 @@ class StartAssessmentServiceTest {
           + " — LLM gateway is called with the gathered data and policies")
   void llmGatewayIsCalledWithGatheredDataAndPolicies() {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId)).willReturn(LoanApplicationStatus.SUBMITTED);
-    given(gatewayPort.getApplicationOwnerId(appId)).willReturn(OWNER_ID);
-    given(identityCheckPort.checkIdentity(appId)).willReturn(true);
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, LoanApplicationStatus.SUBMITTED, OWNER_ID));
+    given(identityCheckPort.checkIdentity(any(LoanApplicationData.class))).willReturn(true);
     CreditReport creditReport = new CreditReport(700, BigDecimal.ZERO, 0);
     EmploymentHistory employmentHistory = new EmploymentHistory("Employer", 0, BigDecimal.ZERO);
     FinancialData financialData =
         new FinancialData(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
     List<String> policies = List.of("Max DTI: 43%");
-    given(creditReportPort.getCreditReport(appId)).willReturn(creditReport);
-    given(employmentHistoryPort.getEmploymentHistory(appId)).willReturn(employmentHistory);
-    given(financialDataPort.getFinancialData(appId)).willReturn(financialData);
+    given(creditReportPort.getCreditReport(any(LoanApplicationData.class)))
+        .willReturn(creditReport);
+    given(employmentHistoryPort.getEmploymentHistory(any(LoanApplicationData.class)))
+        .willReturn(employmentHistory);
+    given(financialDataPort.getFinancialData(any(LoanApplicationData.class)))
+        .willReturn(financialData);
     given(policyStorePort.getPolicies()).willReturn(policies);
     given(llmGatewayPort.assess(creditReport, employmentHistory, financialData, policies))
         .willReturn(new LlmDecision(true, "All criteria met"));
@@ -276,14 +283,14 @@ class StartAssessmentServiceTest {
           + " — policy store is queried after data gathering")
   void policyStoreIsQueriedAfterDataGathering() {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId)).willReturn(LoanApplicationStatus.SUBMITTED);
-    given(gatewayPort.getApplicationOwnerId(appId)).willReturn(OWNER_ID);
-    given(identityCheckPort.checkIdentity(appId)).willReturn(true);
-    given(creditReportPort.getCreditReport(appId))
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, LoanApplicationStatus.SUBMITTED, OWNER_ID));
+    given(identityCheckPort.checkIdentity(any(LoanApplicationData.class))).willReturn(true);
+    given(creditReportPort.getCreditReport(any(LoanApplicationData.class)))
         .willReturn(new CreditReport(700, BigDecimal.ZERO, 0));
-    given(employmentHistoryPort.getEmploymentHistory(appId))
+    given(employmentHistoryPort.getEmploymentHistory(any(LoanApplicationData.class)))
         .willReturn(new EmploymentHistory("Employer", 0, BigDecimal.ZERO));
-    given(financialDataPort.getFinancialData(appId))
+    given(financialDataPort.getFinancialData(any(LoanApplicationData.class)))
         .willReturn(new FinancialData(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
     given(policyStorePort.getPolicies()).willReturn(List.of("Max DTI: 43%"));
     given(llmGatewayPort.assess(any(), any(), any(), any()))
@@ -300,10 +307,10 @@ class StartAssessmentServiceTest {
           + " — FAILED assessment is saved and no loan application transition occurs")
   void creditReportApiFailureSavesFailedAssessmentWithNoTransition() {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId)).willReturn(LoanApplicationStatus.SUBMITTED);
-    given(gatewayPort.getApplicationOwnerId(appId)).willReturn(OWNER_ID);
-    given(identityCheckPort.checkIdentity(appId)).willReturn(true);
-    given(creditReportPort.getCreditReport(appId))
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, LoanApplicationStatus.SUBMITTED, OWNER_ID));
+    given(identityCheckPort.checkIdentity(any(LoanApplicationData.class))).willReturn(true);
+    given(creditReportPort.getCreditReport(any(LoanApplicationData.class)))
         .willThrow(new RuntimeException("Credit Report API timeout"));
 
     newService().startAssessment(new StartAssessmentCommand(appId, OWNER_ID));
@@ -319,14 +326,14 @@ class StartAssessmentServiceTest {
           + " — FAILED assessment with completedAt is saved, service returns initial ASSESSING record")
   void llmExceptionProducesFailedAssessment() {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId)).willReturn(LoanApplicationStatus.SUBMITTED);
-    given(gatewayPort.getApplicationOwnerId(appId)).willReturn(OWNER_ID);
-    given(identityCheckPort.checkIdentity(appId)).willReturn(true);
-    given(creditReportPort.getCreditReport(appId))
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, LoanApplicationStatus.SUBMITTED, OWNER_ID));
+    given(identityCheckPort.checkIdentity(any(LoanApplicationData.class))).willReturn(true);
+    given(creditReportPort.getCreditReport(any(LoanApplicationData.class)))
         .willReturn(new CreditReport(700, BigDecimal.ZERO, 0));
-    given(employmentHistoryPort.getEmploymentHistory(appId))
+    given(employmentHistoryPort.getEmploymentHistory(any(LoanApplicationData.class)))
         .willReturn(new EmploymentHistory("Employer", 0, BigDecimal.ZERO));
-    given(financialDataPort.getFinancialData(appId))
+    given(financialDataPort.getFinancialData(any(LoanApplicationData.class)))
         .willReturn(new FinancialData(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
     given(policyStorePort.getPolicies()).willReturn(List.of("Policy"));
     given(llmGatewayPort.assess(any(), any(), any(), any()))
@@ -349,14 +356,14 @@ class StartAssessmentServiceTest {
           + " — the SSN is redacted in the saved assessment's eligibilityReason and llmDecision")
   void ssnInLlmReasonIsRedactedBeforePersisting() {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId)).willReturn(LoanApplicationStatus.SUBMITTED);
-    given(gatewayPort.getApplicationOwnerId(appId)).willReturn(OWNER_ID);
-    given(identityCheckPort.checkIdentity(appId)).willReturn(true);
-    given(creditReportPort.getCreditReport(appId))
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, LoanApplicationStatus.SUBMITTED, OWNER_ID));
+    given(identityCheckPort.checkIdentity(any(LoanApplicationData.class))).willReturn(true);
+    given(creditReportPort.getCreditReport(any(LoanApplicationData.class)))
         .willReturn(new CreditReport(700, BigDecimal.ZERO, 0));
-    given(employmentHistoryPort.getEmploymentHistory(appId))
+    given(employmentHistoryPort.getEmploymentHistory(any(LoanApplicationData.class)))
         .willReturn(new EmploymentHistory("Employer", 0, BigDecimal.ZERO));
-    given(financialDataPort.getFinancialData(appId))
+    given(financialDataPort.getFinancialData(any(LoanApplicationData.class)))
         .willReturn(new FinancialData(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
     given(policyStorePort.getPolicies()).willReturn(List.of("Policy"));
     given(llmGatewayPort.assess(any(), any(), any(), any()))
@@ -383,14 +390,14 @@ class StartAssessmentServiceTest {
           + " — saves ELIGIBLE assessment and transitions loan application to PENDING_APPROVAL")
   void eligibleDecisionSavesEligibleAssessmentAndTransitionsToPendingApproval() {
     UUID appId = UUID.randomUUID();
-    given(gatewayPort.getApplicationStatus(appId)).willReturn(LoanApplicationStatus.SUBMITTED);
-    given(gatewayPort.getApplicationOwnerId(appId)).willReturn(OWNER_ID);
-    given(identityCheckPort.checkIdentity(appId)).willReturn(true);
-    given(creditReportPort.getCreditReport(appId))
+    given(gatewayPort.getLoanApplication(appId))
+        .willReturn(loanApp(appId, LoanApplicationStatus.SUBMITTED, OWNER_ID));
+    given(identityCheckPort.checkIdentity(any(LoanApplicationData.class))).willReturn(true);
+    given(creditReportPort.getCreditReport(any(LoanApplicationData.class)))
         .willReturn(new CreditReport(700, BigDecimal.ZERO, 0));
-    given(employmentHistoryPort.getEmploymentHistory(appId))
+    given(employmentHistoryPort.getEmploymentHistory(any(LoanApplicationData.class)))
         .willReturn(new EmploymentHistory("Employer", 0, BigDecimal.ZERO));
-    given(financialDataPort.getFinancialData(appId))
+    given(financialDataPort.getFinancialData(any(LoanApplicationData.class)))
         .willReturn(new FinancialData(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
     given(policyStorePort.getPolicies()).willReturn(List.of("Policy"));
     given(llmGatewayPort.assess(any(), any(), any(), any()))
@@ -402,6 +409,10 @@ class StartAssessmentServiceTest {
         .transitionApplicationStatus(appId, LoanApplicationStatus.PENDING_APPROVAL, null);
     verify(assessmentRepository)
         .save(argThat(a -> a.status() == AssessmentStatus.ELIGIBLE && a.completedAt() != null));
+  }
+
+  private LoanApplicationData loanApp(UUID appId, LoanApplicationStatus status, String borrowerId) {
+    return new LoanApplicationData(status, borrowerId, FULL_NAME, DATE_OF_BIRTH, SSN);
   }
 
   private StartAssessmentService newService() {

@@ -16,6 +16,6 @@ class TestEmploymentHistoryGatewayConfig {
 
   @Bean
   EmploymentHistoryGatewayPort employmentHistoryGatewayPort() {
-    return loanApplicationId -> new EmploymentHistory("Acme Corp", 5, new BigDecimal("95000.00"));
+    return loanApplication -> new EmploymentHistory("Acme Corp", 5, new BigDecimal("95000.00"));
   }
 }
