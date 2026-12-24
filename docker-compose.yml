@@ -15,6 +15,7 @@ services:
       - KC_DB_URL=jdbc:postgresql://keycloak-pg:5432/${KC_KEYCLOAK_DB}
       - KC_DB_USERNAME=${KC_KEYCLOAK_USR}
       - KC_DB_PASSWORD=${KC_KEYCLOAK_PWD}
+      - KC_HOSTNAME=http://localhost:8080
       - KC_HOSTNAME_STRICT=false
       - KC_HTTP_ENABLED=true
       - KC_HEALTH_ENABLED=true
@@ -87,7 +88,7 @@ services:
       loan-origination-pg:
         condition: service_healthy
     healthcheck:
-      test: [ "CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080 && echo -e 'GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q UP <&3" ]
+      test: [ "CMD-SHELL", "wget -q -O- http://localhost:8080/actuator/health | grep -q UP" ]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -145,6 +146,9 @@ services:
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_USR=${POSTGRES_USR}
       - POSTGRES_PWD=${POSTGRES_PWD}
+      - SPRING_AI_GOOGLE_GENAI_API_KEY=${GEMINI_API_KEY}
+      - LOAN_APP_SVC_SA_USERNAME=${LOAN_APP_SVC_SA_USERNAME}
+      - LOAN_APP_SVC_SA_PASSWORD=${LOAN_APP_SVC_SA_PASSWORD}
     volumes:
       - $PWD/config-repo:/config-repo
     depends_on:

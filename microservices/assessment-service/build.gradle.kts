@@ -21,6 +21,8 @@ repositories {
 dependencies {
 	implementation(project(":api"))
 	implementation(project(":util"))
+	implementation(platform("org.springframework.ai:spring-ai-bom:2.0.1"))
+	implementation("org.springframework.ai:spring-ai-starter-model-google-genai")
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 	implementation("org.springframework.boot:spring-boot-starter-web")

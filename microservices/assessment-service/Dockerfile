@@ -10,6 +10,7 @@ COPY --from=builder extracted/spring-boot-loader/ ./
 COPY --from=builder extracted/snapshot-dependencies/ ./
 COPY --from=builder extracted/application/ ./
 COPY config-repo/assessment-service.yml ./config/assessment-service.yml
+COPY agentic/ ./agentic/
 
 EXPOSE 7006
 

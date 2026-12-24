@@ -41,13 +41,16 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
   private static final UUID UNKNOWN_ID = UUID.fromString("00000000-0000-0000-0000-000000000000");
 
   private MockRestServiceServer server;
+  private MockRestServiceServer writeServer;
   private LoanApplicationGatewayAdapter adapter;
 
   @BeforeEach
   void setUp() {
-    RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
-    server = MockRestServiceServer.bindTo(builder).build();
-    adapter = new LoanApplicationGatewayAdapter(builder.build());
+    RestClient.Builder readBuilder = RestClient.builder().baseUrl(BASE_URL);
+    RestClient.Builder writeBuilder = RestClient.builder().baseUrl(BASE_URL);
+    server = MockRestServiceServer.bindTo(readBuilder).build();
+    writeServer = MockRestServiceServer.bindTo(writeBuilder).build();
+    adapter = new LoanApplicationGatewayAdapter(readBuilder.build(), writeBuilder.build());
   }
 
   @Nested
@@ -178,7 +181,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
         "The one where status is PENDING_APPROVAL"
             + " — the adapter sends { \"status\": \"PENDING_APPROVAL\" } with no reason field")
     void pendingApprovalSendsPatchWithStatusAndNoReason() {
-      server
+      writeServer
           .expect(requestTo(BASE_URL + "/api/v1/loan-applications/" + LOAN_APP_ID + "/status"))
           .andExpect(method(HttpMethod.PATCH))
           .andExpect(content().json("{\"status\":\"PENDING_APPROVAL\"}", true))
@@ -187,7 +190,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
       adapter.transitionApplicationStatus(
           LOAN_APP_ID, LoanApplicationStatus.PENDING_APPROVAL, null);
 
-      server.verify();
+      writeServer.verify();
     }
 
     @Test
@@ -197,7 +200,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
             + " \"reason\": \"Debt-to-income ratio exceeds 43% policy limit\" },"
             + " both fields required")
     void ineligibleWithReasonSendsPatchWithStatusAndReason() {
-      server
+      writeServer
           .expect(requestTo(BASE_URL + "/api/v1/loan-applications/" + LOAN_APP_ID + "/status"))
           .andExpect(method(HttpMethod.PATCH))
           .andExpect(
@@ -213,7 +216,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
           LoanApplicationStatus.INELIGIBLE,
           "Debt-to-income ratio exceeds 43% policy limit");
 
-      server.verify();
+      writeServer.verify();
     }
 
     @Test
@@ -221,7 +224,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
         "The one where loan-application-service returns 422 (invalid transition)"
             + " — the adapter throws InvalidStateTransitionException")
     void returns422ThrowsInvalidStateTransitionException() {
-      server
+      writeServer
           .expect(requestTo(BASE_URL + "/api/v1/loan-applications/" + LOAN_APP_ID + "/status"))
           .andExpect(method(HttpMethod.PATCH))
           .andRespond(withStatus(HttpStatus.UNPROCESSABLE_ENTITY));

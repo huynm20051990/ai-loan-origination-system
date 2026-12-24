@@ -15,14 +15,23 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 
-/** HTTP adapter that calls loan-application-service to query and update loan applications. */
+/**
+ * HTTP adapter that calls loan-application-service to query and update loan applications.
+ *
+ * <p>Uses two separate {@link RestClient} instances: {@code readClient} propagates the end-user's
+ * JWT (via {@link BearerTokenPropagatingInterceptor}) for read operations, and {@code writeClient}
+ * uses a service-account token (via {@link ServiceAccountTokenInterceptor}) for status transitions
+ * that require the BANKER role.
+ */
 public class LoanApplicationGatewayAdapter implements LoanApplicationGatewayPort {
 
-  private final RestClient restClient;
+  private final RestClient readClient;
+  private final RestClient writeClient;
 
-  /** Creates the adapter with a pre-configured RestClient. */
-  public LoanApplicationGatewayAdapter(RestClient restClient) {
-    this.restClient = restClient;
+  /** Creates the adapter with separate read and write {@link RestClient} instances. */
+  public LoanApplicationGatewayAdapter(RestClient readClient, RestClient writeClient) {
+    this.readClient = readClient;
+    this.writeClient = writeClient;
   }
 
   @Override
@@ -48,7 +57,7 @@ public class LoanApplicationGatewayAdapter implements LoanApplicationGatewayPort
     if (reason != null) {
       body.put("reason", reason);
     }
-    restClient
+    writeClient
         .patch()
         .uri("/api/v1/loan-applications/{id}/status", loanApplicationId)
         .contentType(MediaType.APPLICATION_JSON)
@@ -65,7 +74,7 @@ public class LoanApplicationGatewayAdapter implements LoanApplicationGatewayPort
 
   private LoanAppDetails fetchApplication(UUID loanApplicationId) {
     LoanAppDetails details =
-        restClient
+        readClient
             .get()
             .uri("/api/v1/loan-applications/{id}", loanApplicationId)
             .retrieve()

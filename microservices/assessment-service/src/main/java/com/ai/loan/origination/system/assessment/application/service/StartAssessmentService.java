@@ -23,11 +23,15 @@ import com.ai.loan.origination.system.util.exception.InvalidStateTransitionExcep
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /** Orchestrates the automated underwriting workflow for a loan application. */
 @Service
 public class StartAssessmentService implements StartAssessmentUseCase {
+
+  private static final Logger log = LoggerFactory.getLogger(StartAssessmentService.class);
 
   private final LoanApplicationGatewayPort loanApplicationGateway;
   private final IdentityCheckGatewayPort identityCheckGateway;
@@ -95,6 +99,11 @@ public class StartAssessmentService implements StartAssessmentUseCase {
             null);
     assessmentRepository.save(initial);
 
+    if (loanApp.status() == LoanApplicationStatus.SUBMITTED) {
+      loanApplicationGateway.transitionApplicationStatus(
+          command.loanApplicationId(), LoanApplicationStatus.ASSESSING, null);
+    }
+
     if (!identityCheckGateway.checkIdentity(loanApp)) {
       Assessment ineligible =
           new Assessment(
@@ -122,6 +131,7 @@ public class StartAssessmentService implements StartAssessmentUseCase {
       financialData = financialDataGateway.getFinancialData(loanApp);
       policies = policyStoreGateway.getPolicies();
     } catch (RuntimeException e) {
+      log.error("Failed to gather applicant data for assessment {}", assessmentId, e);
       assessmentRepository.save(
           new Assessment(
               assessmentId,
@@ -142,6 +152,7 @@ public class StartAssessmentService implements StartAssessmentUseCase {
       LlmDecision raw = llmGateway.assess(creditReport, employmentHistory, financialData, policies);
       llmDecision = new LlmDecision(raw.eligible(), sanitizeSsn(raw.reason()));
     } catch (RuntimeException e) {
+      log.error("LLM assessment failed for assessment {}", assessmentId, e);
       Assessment failed =
           new Assessment(
               assessmentId,
