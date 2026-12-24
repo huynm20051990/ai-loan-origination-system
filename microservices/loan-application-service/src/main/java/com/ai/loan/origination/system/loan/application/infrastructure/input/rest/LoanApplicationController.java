@@ -76,6 +76,7 @@ public class LoanApplicationController implements LoanApplicationAPI {
     return new LoanApplicationResponse(
         app.getId(),
         app.getApplicationNumber(),
+        app.getBorrowerId(),
         app.getFullName(),
         app.getEmail(),
         app.getPhone(),

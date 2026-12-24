@@ -11,6 +11,7 @@ import java.util.UUID;
 public record LoanApplicationResponse(
     UUID id,
     String applicationNumber,
+    String borrowerId,
     String fullName,
     String email,
     @Nullable String phone,

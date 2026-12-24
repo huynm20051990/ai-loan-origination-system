@@ -21,6 +21,10 @@ spring:
             uri: http://localhost:7005
             predicates:
               - Path=/api/v1/loan-applications/**
+          - id: assessment-service
+            uri: http://localhost:7006
+            predicates:
+              - Path=/api/v1/assessments/**
           - id: property-service
             uri: http://localhost:7004
             predicates:
@@ -45,6 +49,10 @@ spring:
             uri: http://loan-application-service:8080
             predicates:
               - Path=/api/v1/loan-applications/**
+          - id: assessment-service
+            uri: http://assessment-service:8080
+            predicates:
+              - Path=/api/v1/assessments/**
           - id: property-service
             uri: http://property-service:8080
             predicates:
