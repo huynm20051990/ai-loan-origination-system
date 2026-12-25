@@ -11,7 +11,7 @@ import java.util.UUID;
 /** JPA entity for the {@code lending_policy} table. */
 @Entity
 @Table(name = "lending_policy")
-public class LendingPolicyJpaEntity {
+class LendingPolicyJpaEntity {
 
   @Id
   @GeneratedValue(strategy = GenerationType.UUID)

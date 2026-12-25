@@ -1,10 +1,9 @@
-package com.ai.loan.origination.system.assessment.infrastructure.output.gateway;
+package com.ai.loan.origination.system.assessment.infrastructure.output.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ai.loan.origination.system.assessment.application.port.output.PolicyStoreGatewayPort;
-import com.ai.loan.origination.system.assessment.infrastructure.output.persistence.LendingPolicyJpaEntity;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

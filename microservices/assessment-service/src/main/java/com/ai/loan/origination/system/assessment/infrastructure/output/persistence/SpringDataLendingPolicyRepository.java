@@ -5,8 +5,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /** Spring Data JPA repository for {@link LendingPolicyJpaEntity}. */
-public interface SpringDataLendingPolicyRepository
-    extends JpaRepository<LendingPolicyJpaEntity, UUID> {
+interface SpringDataLendingPolicyRepository extends JpaRepository<LendingPolicyJpaEntity, UUID> {
 
   /** Returns all entities where {@code active = true}. */
   List<LendingPolicyJpaEntity> findByActiveTrue();

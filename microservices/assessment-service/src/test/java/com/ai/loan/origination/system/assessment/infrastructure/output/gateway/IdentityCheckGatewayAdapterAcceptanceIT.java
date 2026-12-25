@@ -1,13 +1,16 @@
 package com.ai.loan.origination.system.assessment.infrastructure.output.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationData;
 import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationStatus;
+import java.io.IOException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -100,6 +103,28 @@ class IdentityCheckGatewayAdapterAcceptanceIT {
 
       assertThat(result).isFalse();
       identityCheckServer.verify();
+    }
+  }
+
+  @Nested
+  @DisplayName(
+      "Must propagate failures as RuntimeException"
+          + " when the Identity Check API is unreachable or returns 5xx")
+  class MustPropagateFailuresAsRuntimeException {
+
+    @Test
+    @DisplayName(
+        "The one where the Identity Check API times out"
+            + " — the adapter throws RuntimeException"
+            + " so the assessment workflow halts and the application stays in ASSESSING status")
+    void identityCheckApiTimeoutThrowsRuntimeException() {
+      identityCheckServer
+          .expect(requestTo(IDENTITY_CHECK_BASE_URL + "/api/v1/identity-check"))
+          .andExpect(method(HttpMethod.POST))
+          .andRespond(withException(new IOException("Connection timed out")));
+
+      assertThatThrownBy(() -> adapter.checkIdentity(LOAN_APP))
+          .isInstanceOf(RuntimeException.class);
     }
   }
 }
