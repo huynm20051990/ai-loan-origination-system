@@ -24,9 +24,6 @@ spring.datasource.hikari:
 
 services.property.base-url: http://localhost:7004
 
-# ── OAuth2 Resource Server (JWT validation against Keycloak) ──────────────────
-spring.security.oauth2.resourceserver.jwt.issuer-uri: http://localhost:8080/realms/loan-origination
-
 ---
 spring.config.activate.on-profile: docker
 

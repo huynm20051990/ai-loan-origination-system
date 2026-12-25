@@ -22,8 +22,11 @@ spring.datasource.hikari:
   initializationFailTimeout: 60000
   maximum-pool-size: 10
 
-# ── OAuth2 Resource Server (JWT validation against Keycloak) ──────────────────
-spring.security.oauth2.resourceserver.jwt.issuer-uri: http://localhost:8080/realms/loan-origination
+loan-application-service.base-url: http://localhost:7005
+loan-application-service.service-account.keycloak-token-url: http://localhost:8080/realms/loan-origination/protocol/openid-connect/token
+loan-application-service.service-account.client-id: ${ASSESSMENT_SA_CLIENT_ID}
+loan-application-service.service-account.username: ${ASSESSMENT_SA_USERNAME}
+loan-application-service.service-account.password: ${ASSESSMENT_SA_PASSWORD}
 
 ---
 spring.config.activate.on-profile: docker
@@ -33,6 +36,14 @@ spring.datasource.url: jdbc:postgresql://loan-origination-pg:5432/${POSTGRES_DB}
 spring.jpa.hibernate.ddl-auto: update
 
 spring.security.oauth2.resourceserver.jwt.jwk-set-uri: http://keycloak:8080/realms/loan-origination/protocol/openid-connect/certs
+
+loan-application-service.base-url: http://loan-application-service:8080
+loan-application-service.service-account.keycloak-token-url: http://keycloak:8080/realms/loan-origination/protocol/openid-connect/token
+loan-application-service.service-account.client-id: ${ASSESSMENT_SA_CLIENT_ID}
+loan-application-service.service-account.username: ${ASSESSMENT_SA_USERNAME}
+loan-application-service.service-account.password: ${ASSESSMENT_SA_PASSWORD}
+
+spring.ai.google.genai.api-key: ${GEMINI_API_KEY}
 
 ---
 spring.config.activate.on-profile: prod

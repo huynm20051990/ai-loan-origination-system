@@ -5,9 +5,6 @@ spring.application.name: property
 
 spring.threads.virtual.enabled: true
 
-# ── OAuth2 Resource Server (JWT validation against Keycloak) ──────────────────
-spring.security.oauth2.resourceserver.jwt.issuer-uri: http://localhost:8080/realms/loan-origination
-
 # --- ADDED DB CONFIGURATION START ---
 spring.jpa:
   hibernate.ddl-auto: update
