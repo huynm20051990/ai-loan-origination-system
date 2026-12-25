@@ -104,7 +104,7 @@ class LoanApplicationTransitionTest {
 
       assertThatThrownBy(() -> app.transitionTo(DENIED, null))
           .isInstanceOf(InvalidStateTransitionException.class)
-          .hasMessageContaining("reason");
+          .hasMessage("reason is required when transitioning to DENIED");
     }
   }
 

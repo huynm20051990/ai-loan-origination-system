@@ -145,6 +145,69 @@ class SecurityAcceptanceIT {
     }
   }
 
+  @Nested
+  @DisplayName("Must restrict approve and deny transitions to the BANKER role only")
+  class MustRestrictApproveAndDenyToBankerRole {
+
+    private static final String FAKE_APP_ID = "550e8400-e29b-41d4-a716-446655440000";
+
+    @Test
+    @DisplayName(
+        "The one where a user with BANKER role approves — accepted (security passes through"
+            + " to domain, returning 404 for a non-existent application)")
+    void bankerRoleCanApprove() {
+      String token = obtainToken("carol-banker", "banker123");
+
+      assertThat(
+              mvc.patch()
+                  .uri("/api/v1/loan-applications/" + FAKE_APP_ID + "/status")
+                  .header("Authorization", "Bearer " + token)
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(
+                      """
+                      { "status": "APPROVED" }
+                      """)
+                  .exchange())
+          .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("The one where a borrower attempts to approve — 403 Forbidden")
+    void borrowerCannotApprove() {
+      String token = obtainToken("bob-borrower", "borrower123");
+
+      assertThat(
+              mvc.patch()
+                  .uri("/api/v1/loan-applications/" + FAKE_APP_ID + "/status")
+                  .header("Authorization", "Bearer " + token)
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(
+                      """
+                      { "status": "APPROVED" }
+                      """)
+                  .exchange())
+          .hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    @DisplayName("The one where the assessment-service account attempts to approve — 403 Forbidden")
+    void assessmentServiceCannotApprove() {
+      String token = obtainToken("assessment-service", "assessment123");
+
+      assertThat(
+              mvc.patch()
+                  .uri("/api/v1/loan-applications/" + FAKE_APP_ID + "/status")
+                  .header("Authorization", "Bearer " + token)
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(
+                      """
+                      { "status": "APPROVED" }
+                      """)
+                  .exchange())
+          .hasStatus(HttpStatus.FORBIDDEN);
+    }
+  }
+
   private String obtainToken(String username, String password) {
     var body = new LinkedMultiValueMap<String, String>();
     body.add("grant_type", "password");

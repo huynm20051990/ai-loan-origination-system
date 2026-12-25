@@ -25,6 +25,10 @@
       {
         "name": "BANKER",
         "description": "Loan officer — can review applications and manage the origination pipeline"
+      },
+      {
+        "name": "ASSESSMENT_SERVICE",
+        "description": "Internal assessment-service account — can advance applications through underwriting workflow"
       }
     ]
   },
@@ -116,6 +120,22 @@
         }
       ],
       "realmRoles": ["BANKER"]
+    },
+    {
+      "username": "assessment-service",
+      "email": "assessment-service@loan-origination.local",
+      "firstName": "Assessment",
+      "lastName": "Service",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "assessment123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["ASSESSMENT_SERVICE"]
     }
   ]
 }
