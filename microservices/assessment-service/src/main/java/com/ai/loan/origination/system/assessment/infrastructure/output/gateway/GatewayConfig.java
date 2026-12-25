@@ -58,8 +58,10 @@ class GatewayConfig {
 
   /**
    * Reads lending policies from the prompt template at {@code agentic/prompts/lending-policies.txt}
-   * on the classpath. TODO: replace with {@link PolicyStoreGatewayAdapter} (database-backed) when
-   * the {@code lending_policy} table is populated and managed via a migration.
+   * on the classpath. TODO: replace with {@link
+   * com.ai.loan.origination.system.assessment.infrastructure.output.persistence.PolicyStoreGatewayAdapter}
+   * (database-backed) when the {@code lending_policy} table is populated and managed via a
+   * migration.
    */
   @Bean
   @ConditionalOnMissingBean(PolicyStoreGatewayPort.class)

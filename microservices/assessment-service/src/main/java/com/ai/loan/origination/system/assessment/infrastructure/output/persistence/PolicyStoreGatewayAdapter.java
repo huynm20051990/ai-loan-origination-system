@@ -1,7 +1,6 @@
-package com.ai.loan.origination.system.assessment.infrastructure.output.gateway;
+package com.ai.loan.origination.system.assessment.infrastructure.output.persistence;
 
 import com.ai.loan.origination.system.assessment.application.port.output.PolicyStoreGatewayPort;
-import com.ai.loan.origination.system.assessment.infrastructure.output.persistence.SpringDataLendingPolicyRepository;
 import java.util.List;
 
 /**
