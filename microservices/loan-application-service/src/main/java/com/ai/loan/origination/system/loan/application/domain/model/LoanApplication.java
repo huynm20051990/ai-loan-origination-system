@@ -248,7 +248,7 @@ public class LoanApplication {
     }
     if (REASON_REQUIRED.contains(targetStatus) && (reason == null || reason.isBlank())) {
       throw new InvalidStateTransitionException(
-          "A reason is required when transitioning to " + targetStatus);
+          "reason is required when transitioning to " + targetStatus);
     }
     String storedReason = REASON_REQUIRED.contains(targetStatus) ? reason : null;
     return reconstitute(
