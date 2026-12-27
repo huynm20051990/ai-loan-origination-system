@@ -8,9 +8,14 @@ export const BANKER_ROUTES: Routes = [
     children: [
       {
         path: '',
+        redirectTo: 'applications',
+        pathMatch: 'full',
+      },
+      {
+        path: 'applications',
         loadComponent: () =>
-          import('./dashboard/banker-dashboard.component').then(
-            (m) => m.BankerDashboardComponent
+          import('./loan-applications/loan-applications.component').then(
+            (m) => m.LoanApplicationsComponent
           ),
       },
       {

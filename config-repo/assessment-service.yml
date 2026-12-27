@@ -28,6 +28,9 @@ loan-application-service.service-account.client-id: ${ASSESSMENT_SA_CLIENT_ID}
 loan-application-service.service-account.username: ${ASSESSMENT_SA_USERNAME}
 loan-application-service.service-account.password: ${ASSESSMENT_SA_PASSWORD}
 
+llm.base-url: https://generativelanguage.googleapis.com/v1beta/openai
+llm.api-key: ${GEMINI_API_KEY}
+
 ---
 spring.config.activate.on-profile: docker
 
@@ -44,6 +47,9 @@ loan-application-service.service-account.username: ${ASSESSMENT_SA_USERNAME}
 loan-application-service.service-account.password: ${ASSESSMENT_SA_PASSWORD}
 
 spring.ai.google.genai.api-key: ${GEMINI_API_KEY}
+
+llm.base-url: https://generativelanguage.googleapis.com/v1beta/openai
+llm.api-key: ${GEMINI_API_KEY}
 
 ---
 spring.config.activate.on-profile: prod

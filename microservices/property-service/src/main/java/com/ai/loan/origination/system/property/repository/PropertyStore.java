@@ -4,6 +4,7 @@ import com.ai.loan.origination.system.property.model.Property;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
 
 /**
  * Port for persisting and retrieving {@link com.ai.loan.origination.system.property.model.Property}
@@ -16,6 +17,8 @@ public interface PropertyStore {
   Optional<Property> findById(UUID propertyId);
 
   List<Property> findBySellerId(String sellerId);
+
+  Page<Property> findAll(int page, int size);
 
   /** Deletes the property with the given ID. Returns {@code true} if a row was removed. */
   boolean deleteById(UUID propertyId);

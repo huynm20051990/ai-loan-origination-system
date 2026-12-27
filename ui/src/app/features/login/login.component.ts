@@ -1,11 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../core/auth/auth.service';
 
 interface RoleCard {
@@ -15,104 +12,114 @@ interface RoleCard {
   description: string;
   username: string;
   password: string;
-  color: string;
-  loading: boolean;
+  accentColor: string;
 }
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [
-    CommonModule,
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule,
-    MatSnackBarModule,
-    MatProgressSpinnerModule,
-  ],
+  imports: [CommonModule, MatIconModule, MatSnackBarModule],
   template: `
-    <div class="min-h-screen flex flex-col" style="background: linear-gradient(135deg, #0F2044 0%, #1a3a7c 100%);">
-      <!-- Header -->
-      <div class="flex flex-col items-center pt-16 pb-10 px-4">
-        <div class="flex items-center gap-3 mb-3">
-          <mat-icon class="text-5xl" style="font-size: 48px; width: 48px; height: 48px; color: #C9A227;">
-            account_balance
-          </mat-icon>
-          <h1 class="text-5xl font-bold tracking-tight" style="color: white; margin: 0;">
-            LoanOriginate <span style="color: #C9A227;">AI</span>
-          </h1>
-        </div>
-        <p class="text-lg opacity-80 text-center" style="color: #d4d4d4; max-width: 500px;">
-          AI-Powered Mortgage Origination Platform
-        </p>
-        <div class="mt-2 w-24 h-1 rounded" style="background-color: #C9A227;"></div>
-      </div>
+    <div class="min-h-screen flex items-center justify-center px-4 py-12"
+         style="background-color: #F8F9FB;">
 
-      <!-- Role Cards -->
-      <div class="flex flex-wrap justify-center gap-6 px-6 pb-16">
-        @for (card of roleCards; track card.role) {
-          <mat-card class="w-80 shadow-xl" style="border-top: 4px solid {{ card.color }};">
-            <mat-card-header class="pb-4">
-              <div class="flex flex-col items-center w-full pt-4">
-                <div class="w-16 h-16 rounded-full flex items-center justify-center mb-3"
-                     [style.background-color]="card.color + '22'">
-                  <mat-icon class="text-4xl" [style.color]="card.color"
-                            style="font-size: 36px; width: 36px; height: 36px;">
-                    {{ card.icon }}
-                  </mat-icon>
-                </div>
-                <mat-card-title class="text-center text-xl font-bold">{{ card.title }}</mat-card-title>
-              </div>
-            </mat-card-header>
+      <div style="width: 100%; max-width: 380px;">
 
-            <mat-card-content class="px-4">
-              <p class="text-gray-600 text-sm text-center mb-4">{{ card.description }}</p>
+        <!-- Card -->
+        <div class="rounded-2xl overflow-hidden"
+             style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 4px 24px rgba(0,0,0,0.07);">
 
-              <div class="rounded-lg p-3 mb-4" style="background-color: #f8f9fa; border: 1px solid #e9ecef;">
-                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                  Demo Credentials
-                </p>
-                <div class="font-mono text-sm space-y-1">
-                  <div class="flex justify-between">
-                    <span class="text-gray-500">Username:</span>
-                    <span class="font-semibold text-gray-800">{{ card.username }}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-gray-500">Password:</span>
-                    <span class="font-semibold text-gray-800">{{ card.password }}</span>
-                  </div>
-                </div>
-              </div>
-            </mat-card-content>
+          <!-- Card header -->
+          <div class="px-6 pt-5 pb-4 flex items-center gap-3" style="border-bottom: 1px solid #F3F4F6;">
+            <div class="flex items-center justify-center rounded-xl flex-shrink-0"
+                 style="width: 40px; height: 40px; background-color: #1E3A8A; box-shadow: 0 4px 14px rgba(30,58,138,0.25);">
+              <mat-icon style="color: #C9A227; font-size: 20px; width: 20px; height: 20px;">account_balance</mat-icon>
+            </div>
+            <div>
+              <p class="text-base font-bold leading-tight" style="color: #1E3A8A; letter-spacing: -0.01em;">HomeFund</p>
+              <p class="text-xs font-bold tracking-widest mt-0.5" style="color: #C9A227;">AI PLATFORM</p>
+            </div>
+          </div>
 
-            <mat-card-actions class="px-4 pb-4">
-              <button
-                mat-raised-button
-                class="w-full"
-                [style.background-color]="card.color"
-                style="color: white;"
-                [disabled]="card.loading"
-                (click)="loginAs(card)"
-              >
-                @if (card.loading) {
-                  Signing in...
-                } @else {
-                  <ng-container>
-                    <mat-icon style="margin-right: 6px;">login</mat-icon>
-                    Login as {{ card.title }}
-                  </ng-container>
+          <div class="px-6 pt-4 pb-6">
+
+            <!-- Role selector -->
+            <div class="mb-5">
+<div class="rounded-xl overflow-hidden" style="border: 1px solid #E5E7EB;">
+                @for (card of roleCards; track card.role; let last = $last) {
+                  <button
+                    class="w-full flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors role-row"
+                    [style]="selectedRole === card.role
+                      ? 'background-color: ' + card.accentColor + '0D; border: none;'
+                      : 'background: white; border: none;'"
+                    [style.border-bottom]="last ? 'none' : '1px solid #F3F4F6'"
+                    (click)="selectRole(card.role)"
+                  >
+                    <div class="flex items-center justify-center rounded-lg flex-shrink-0"
+                         [style]="'width: 34px; height: 34px; background-color: ' + (selectedRole === card.role ? card.accentColor + '18' : '#F3F4F6') + ';'">
+                      <mat-icon
+                        [style.color]="selectedRole === card.role ? card.accentColor : '#9CA3AF'"
+                        style="font-size: 16px; width: 16px; height: 16px;">{{ card.icon }}</mat-icon>
+                    </div>
+                    <div class="flex-1 min-w-0 text-left">
+                      <p class="text-sm font-semibold leading-tight"
+                         [style.color]="selectedRole === card.role ? card.accentColor : '#111827'">{{ card.title }}</p>
+                      <p class="text-xs truncate mt-0.5" style="color: #6B7280;">{{ card.description }}</p>
+                    </div>
+                    @if (selectedRole === card.role) {
+                      <mat-icon [style.color]="card.accentColor"
+                                style="font-size: 16px; width: 16px; height: 16px; flex-shrink: 0;">check_circle</mat-icon>
+                    }
+                  </button>
                 }
-              </button>
-            </mat-card-actions>
-          </mat-card>
-        }
-      </div>
+              </div>
+            </div>
 
-      <!-- Footer -->
-      <div class="text-center pb-8" style="color: rgba(255,255,255,0.4);">
-        <p class="text-sm">AI Loan Origination System &copy; 2025</p>
+            <!-- Demo credentials -->
+            @if (currentCard) {
+              <div class="rounded-lg mb-5 overflow-hidden" style="border: 1px solid #F3F4F6;">
+                <div class="flex items-center justify-between px-3 py-2" style="background-color: #F9FAFB; border-bottom: 1px solid #F3F4F6;">
+                  <span class="text-xs" style="color: #9CA3AF;">Username</span>
+                  <span class="text-xs font-mono font-medium" style="color: #374151;">{{ currentCard.username }}</span>
+                </div>
+                <div class="flex items-center justify-between px-3 py-2" style="background-color: #F9FAFB;">
+                  <span class="text-xs" style="color: #9CA3AF;">Password</span>
+                  <span class="text-sm tracking-widest" style="color: #9CA3AF;">••••••••</span>
+                </div>
+              </div>
+            }
+
+            <!-- CTA -->
+            <button
+              class="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl text-sm font-semibold cursor-pointer"
+              [style]="'background-color: ' + (currentCard?.accentColor ?? '#0F2044') + '; color: white; border: none; box-shadow: 0 4px 14px rgba(0,0,0,0.12); opacity: ' + (isLoading ? '0.7' : '1') + ';'"
+              [disabled]="isLoading"
+              (click)="login()"
+            >
+              @if (isLoading) {
+                <mat-icon style="font-size: 18px; width: 18px; height: 18px; animation: spin 0.8s linear infinite;">refresh</mat-icon>
+                Signing in…
+              } @else {
+                <mat-icon style="font-size: 18px; width: 18px; height: 18px;">login</mat-icon>
+                Sign in as {{ currentCard?.title }}
+              }
+            </button>
+
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <p class="text-center text-xs mt-6" style="color: #9CA3AF;">
+          HomeFund &copy; 2026 &nbsp;·&nbsp; All rights reserved
+        </p>
+
       </div>
     </div>
+
+    <style>
+      @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      .role-row:hover { filter: brightness(0.97); }
+    </style>
   `,
 })
 export class LoginComponent {
@@ -120,41 +127,52 @@ export class LoginComponent {
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
 
+  selectedRole: 'SELLER' | 'BORROWER' | 'BANKER' = 'BORROWER';
+  isLoading = false;
+
   roleCards: RoleCard[] = [
     {
       role: 'SELLER',
       icon: 'home',
       title: 'Seller',
-      description: 'List and manage properties for sale. Track your listings and their details.',
+      description: 'Manage and track your property listings.',
       username: 'alice-seller',
       password: 'seller123',
-      color: '#2196F3',
-      loading: false,
+      accentColor: '#2563EB',
     },
     {
       role: 'BORROWER',
       icon: 'person',
       title: 'Borrower',
-      description: 'Search for properties and submit loan applications for mortgage approval.',
+      description: 'Search properties and apply for a mortgage.',
       username: 'bob-borrower',
       password: 'borrower123',
-      color: '#4CAF50',
-      loading: false,
+      accentColor: '#059669',
     },
     {
       role: 'BANKER',
       icon: 'account_balance',
       title: 'Banker',
-      description: 'Review loan applications, assess eligibility, and make approval decisions.',
+      description: 'Review and approve loan applications.',
       username: 'carol-banker',
       password: 'banker123',
-      color: '#9C27B0',
-      loading: false,
+      accentColor: '#7C3AED',
     },
   ];
 
-  async loginAs(card: RoleCard): Promise<void> {
-    card.loading = true;
+  get currentCard(): RoleCard | undefined {
+    return this.roleCards.find((c) => c.role === this.selectedRole);
+  }
+
+  selectRole(role: 'SELLER' | 'BORROWER' | 'BANKER'): void {
+    this.selectedRole = role;
+  }
+
+  async login(): Promise<void> {
+    const card = this.currentCard;
+    if (!card || this.isLoading) return;
+
+    this.isLoading = true;
     try {
       await this.authService.loginWithCredentials(card.username, card.password);
       const role = this.authService.userRole();
@@ -163,7 +181,7 @@ export class LoginComponent {
           await this.router.navigate(['/seller']);
           break;
         case 'BORROWER':
-          await this.router.navigate(['/borrower']);
+          await this.router.navigate(['/borrower/search']);
           break;
         case 'BANKER':
           await this.router.navigate(['/banker']);
@@ -178,7 +196,7 @@ export class LoginComponent {
         panelClass: ['bg-red-600'],
       });
     } finally {
-      card.loading = false;
+      this.isLoading = false;
     }
   }
 }

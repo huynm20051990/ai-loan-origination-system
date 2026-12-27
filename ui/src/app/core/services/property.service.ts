@@ -8,6 +8,7 @@ import {
   UpdatePropertyRequest,
   PropertyResponse,
   PropertySearchResult,
+  PagedResponse,
 } from '../models/property.models';
 
 @Injectable({ providedIn: 'root' })
@@ -42,6 +43,12 @@ export class PropertyService {
 
   deleteProperty(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  listAllProperties(page: number, size: number): Observable<PagedResponse<PropertyResponse>> {
+    return this.http.get<PagedResponse<PropertyResponse>>(
+      `${this.baseUrl}?page=${page}&size=${size}`
+    );
   }
 
   searchProperties(query: string, limit: number): Observable<PropertySearchResult[]> {

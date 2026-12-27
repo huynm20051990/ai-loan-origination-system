@@ -2,9 +2,7 @@ import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { PropertyService } from '../../../core/services/property.service';
@@ -17,6 +15,9 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import {
+  PropertyDetailDialogComponent,
+} from '../property-detail-dialog/property-detail-dialog.component';
 
 @Component({
   selector: 'app-seller-dashboard',
@@ -24,9 +25,7 @@ import {
   imports: [
     CommonModule,
     MatTableModule,
-    MatButtonModule,
     MatIconModule,
-    MatCardModule,
     MatDialogModule,
     MatSnackBarModule,
     CurrencyFormatPipe,
@@ -36,16 +35,35 @@ import {
   template: `
     <app-loading-spinner [loading]="loading" />
 
-    <div class="flex justify-between items-center mb-6">
-      <div>
-        <h1 class="text-2xl font-bold text-gray-800">My Properties</h1>
-        <p class="text-gray-500 text-sm mt-1">Manage your property listings</p>
+    <!-- Summary stats -->
+    @if (!loading) {
+      <div class="grid grid-cols-2 gap-4 mb-8" style="max-width: 480px;">
+        <div class="rounded-xl px-5 py-4 flex flex-col justify-between"
+             style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06); min-height: 100px;">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-widest mb-1" style="color: #9CA3AF;">Total Listings</p>
+            <p class="text-3xl font-bold" style="color: #0F2044;">{{ properties.length }}</p>
+          </div>
+          <div class="flex justify-end mt-2">
+            <button
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+              style="background-color: #2563EB; color: white; border: none; box-shadow: 0 1px 4px rgba(37,99,235,0.3);"
+              [style.opacity]="loading ? '0.6' : '1'"
+              [disabled]="loading"
+              (click)="addProperty()"
+            >
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px;">add</mat-icon>
+              Add Property
+            </button>
+          </div>
+        </div>
+        <div class="rounded-xl px-5 py-4"
+             style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+          <p class="text-xs font-semibold uppercase tracking-widest mb-1" style="color: #9CA3AF;">Portfolio Value</p>
+          <p class="text-2xl font-bold" style="color: #0F2044;">{{ totalValue | currencyFormat }}</p>
+        </div>
       </div>
-      <button mat-raised-button color="primary" (click)="addProperty()">
-        <mat-icon>add</mat-icon>
-        Add Property
-      </button>
-    </div>
+    }
 
     @if (!loading && properties.length === 0) {
       <app-empty-state
@@ -53,70 +71,127 @@ import {
         icon="home"
       />
     } @else {
-      <mat-card>
-        <table mat-table [dataSource]="properties" class="w-full">
+      <!-- Styled table -->
+      <div class="rounded-2xl overflow-hidden"
+           style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
+        <table mat-table [dataSource]="properties" class="w-full property-table">
           <ng-container matColumnDef="address">
             <th mat-header-cell *matHeaderCellDef>Address</th>
             <td mat-cell *matCellDef="let row">
-              <div class="font-medium">{{ row.streetAddress }}</div>
-              <div class="text-sm text-gray-500">{{ row.city }}, {{ row.state }} {{ row.zipCode }}</div>
+              <div class="font-semibold" style="color: #111827;">{{ row.address.street }}</div>
+              <div class="text-xs mt-0.5" style="color: #9CA3AF;">{{ row.address.city }}, {{ row.address.state }} {{ row.address.zip }}</div>
             </td>
           </ng-container>
 
           <ng-container matColumnDef="type">
             <th mat-header-cell *matHeaderCellDef>Type</th>
-            <td mat-cell *matCellDef="let row">{{ formatEnum(row.propertyType) }}</td>
+            <td mat-cell *matCellDef="let row">
+              <span class="text-sm" style="color: #374151;">{{ formatEnum(row.propertyType) }}</span>
+            </td>
           </ng-container>
 
           <ng-container matColumnDef="usage">
             <th mat-header-cell *matHeaderCellDef>Usage</th>
-            <td mat-cell *matCellDef="let row">{{ formatEnum(row.propertyUsage) }}</td>
+            <td mat-cell *matCellDef="let row">
+              <span class="text-sm" style="color: #374151;">{{ formatEnum(row.usage) }}</span>
+            </td>
           </ng-container>
 
           <ng-container matColumnDef="askingPrice">
             <th mat-header-cell *matHeaderCellDef>Asking Price</th>
-            <td mat-cell *matCellDef="let row" class="font-semibold text-green-700">
-              {{ row.askingPrice | currencyFormat }}
+            <td mat-cell *matCellDef="let row">
+              <span class="font-semibold" style="color: #059669;">{{ row.askingPrice | currencyFormat }}</span>
             </td>
           </ng-container>
 
           <ng-container matColumnDef="bedrooms">
             <th mat-header-cell *matHeaderCellDef>Beds</th>
-            <td mat-cell *matCellDef="let row">{{ row.bedrooms }}</td>
+            <td mat-cell *matCellDef="let row">
+              <span class="inline-flex items-center gap-1 text-sm" style="color: #374151;">
+                <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #9CA3AF;">bed</mat-icon>
+                {{ row.bedrooms }}
+              </span>
+            </td>
           </ng-container>
 
           <ng-container matColumnDef="bathrooms">
             <th mat-header-cell *matHeaderCellDef>Baths</th>
-            <td mat-cell *matCellDef="let row">{{ row.bathrooms }}</td>
+            <td mat-cell *matCellDef="let row">
+              <span class="inline-flex items-center gap-1 text-sm" style="color: #374151;">
+                <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #9CA3AF;">bathroom</mat-icon>
+                {{ row.bathrooms }}
+              </span>
+            </td>
           </ng-container>
 
           <ng-container matColumnDef="createdAt">
             <th mat-header-cell *matHeaderCellDef>Listed</th>
-            <td mat-cell *matCellDef="let row">{{ row.createdAt | date: 'mediumDate' }}</td>
+            <td mat-cell *matCellDef="let row">
+              <span class="text-sm" style="color: #6B7280;">{{ row.createdAt | date: 'mediumDate' }}</span>
+            </td>
           </ng-container>
 
           <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let row">
-              <div class="flex gap-1">
-                <button mat-icon-button color="primary" (click)="viewProperty(row)" title="View">
-                  <mat-icon>visibility</mat-icon>
+              <div class="flex gap-1 justify-end">
+                <button class="tbl-icon-btn" (click)="viewProperty(row)" title="View"
+                        style="color: #2563EB;">
+                  <mat-icon style="font-size: 16px; width: 16px; height: 16px;">visibility</mat-icon>
                 </button>
-                <button mat-icon-button (click)="editProperty(row)" title="Edit">
-                  <mat-icon>edit</mat-icon>
+                <button class="tbl-icon-btn" (click)="editProperty(row)" title="Edit"
+                        style="color: #6B7280;">
+                  <mat-icon style="font-size: 16px; width: 16px; height: 16px;">edit</mat-icon>
                 </button>
-                <button mat-icon-button color="warn" (click)="deleteProperty(row)" title="Delete">
-                  <mat-icon>delete</mat-icon>
+                <button class="tbl-icon-btn" (click)="deleteProperty(row)" title="Delete"
+                        style="color: #EF4444;">
+                  <mat-icon style="font-size: 16px; width: 16px; height: 16px;">delete</mat-icon>
                 </button>
               </div>
             </td>
           </ng-container>
 
           <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="property-row"></tr>
         </table>
-      </mat-card>
+      </div>
     }
+
+    <style>
+      .property-table .mat-mdc-header-cell {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #9CA3AF !important;
+        background-color: #F9FAFB;
+        border-bottom: 1px solid #E5E7EB;
+        padding: 12px 16px;
+      }
+      .property-table .mat-mdc-cell {
+        padding: 14px 16px;
+        border-bottom: 1px solid #F3F4F6;
+      }
+      .property-row:last-child .mat-mdc-cell {
+        border-bottom: none;
+      }
+      .property-row:hover .mat-mdc-cell {
+        background-color: #F9FAFB;
+      }
+      .tbl-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 6px;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        transition: background-color 0.1s;
+      }
+      .tbl-icon-btn:hover { background-color: rgba(0,0,0,0.05); }
+    </style>
   `,
 })
 export class SellerDashboardComponent implements OnInit {
@@ -130,6 +205,10 @@ export class SellerDashboardComponent implements OnInit {
   properties: PropertyResponse[] = [];
   loading = false;
   displayedColumns = ['address', 'type', 'usage', 'askingPrice', 'bedrooms', 'bathrooms', 'createdAt', 'actions'];
+
+  get totalValue(): number {
+    return this.properties.reduce((sum, p) => sum + p.askingPrice, 0);
+  }
 
   ngOnInit(): void {
     this.loadProperties();
@@ -157,18 +236,27 @@ export class SellerDashboardComponent implements OnInit {
   }
 
   viewProperty(property: PropertyResponse): void {
-    this.router.navigate(['/seller/properties', property.id]);
+    const dialogRef = this.dialog.open(PropertyDetailDialogComponent, {
+      data: { property },
+      panelClass: 'property-detail-panel',
+      maxWidth: '100vw',
+    });
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result?.deleted) {
+        this.loadProperties();
+      }
+    });
   }
 
   editProperty(property: PropertyResponse): void {
-    this.router.navigate(['/seller/properties', property.id, 'edit']);
+    this.router.navigate(['/seller/properties', property.propertyId, 'edit']);
   }
 
   deleteProperty(property: PropertyResponse): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       data: {
         title: 'Delete Property',
-        message: `Are you sure you want to delete "${property.streetAddress}"? This action cannot be undone.`,
+        message: `Are you sure you want to delete "${property.address.street}"? This action cannot be undone.`,
         confirmLabel: 'Delete',
         confirmColor: 'warn',
       } as ConfirmDialogData,
@@ -176,7 +264,7 @@ export class SellerDashboardComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe((confirmed) => {
       if (confirmed) {
-        this.propertyService.deleteProperty(property.id).subscribe({
+        this.propertyService.deleteProperty(property.propertyId).subscribe({
           next: () => {
             this.snackBar.open('Property deleted successfully', 'Close', { duration: 3000 });
             this.loadProperties();

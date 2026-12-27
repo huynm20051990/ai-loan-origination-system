@@ -86,30 +86,30 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
                 <p class="font-semibold text-green-700 text-lg mt-1">{{ application.loanAmount | currencyFormat }}</p>
               </div>
               <div>
-                <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Annual Income</label>
-                <p class="mt-1">{{ application.annualIncome | currencyFormat }}</p>
+                <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Full Name</label>
+                <p class="mt-1">{{ application.fullName }}</p>
               </div>
               <div>
-                <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Employment Status</label>
-                <p class="mt-1">{{ formatEnum(application.employmentStatus) }}</p>
+                <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Email</label>
+                <p class="mt-1">{{ application.email }}</p>
               </div>
               <div>
                 <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Date of Birth</label>
                 <p class="mt-1">{{ application.dateOfBirth }}</p>
               </div>
-              @if (application.creditScore) {
+              @if (application.loanPurpose) {
                 <div>
-                  <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Credit Score</label>
-                  <p class="mt-1">{{ application.creditScore }}</p>
+                  <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Loan Purpose</label>
+                  <p class="mt-1">{{ application.loanPurpose }}</p>
                 </div>
               }
               <div>
                 <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Submitted</label>
-                <p class="mt-1">{{ application.submittedAt | date: 'medium' }}</p>
+                <p class="mt-1">{{ application.createdAt | date: 'medium' }}</p>
               </div>
               <div>
                 <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Last Updated</label>
-                <p class="mt-1">{{ application.updatedAt | date: 'medium' }}</p>
+                <p class="mt-1">{{ application.createdAt | date: 'medium' }}</p>
               </div>
             </div>
 
@@ -136,30 +136,28 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
                   <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Status</label>
                   <p class="mt-1 font-medium">{{ assessment.status }}</p>
                 </div>
-                @if (assessment.ltvRatio) {
+                @if (assessment.creditReport) {
                   <div>
-                    <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">LTV Ratio</label>
-                    <p class="mt-1">{{ assessment.ltvRatio }}%</p>
+                    <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Credit Score</label>
+                    <p class="mt-1 font-semibold text-blue-700">{{ assessment.creditReport.creditScore }}</p>
+                  </div>
+                  <div>
+                    <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Total Debt</label>
+                    <p class="mt-1">\${{ assessment.creditReport.totalDebt | number:'1.0-0' }}</p>
                   </div>
                 }
-                @if (assessment.debtToIncomeRatio) {
+                @if (assessment.employmentHistory) {
                   <div>
-                    <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Debt-to-Income</label>
-                    <p class="mt-1">{{ assessment.debtToIncomeRatio }}%</p>
-                  </div>
-                }
-                @if (assessment.eligibilityScore !== undefined) {
-                  <div>
-                    <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Eligibility Score</label>
-                    <p class="mt-1 font-semibold text-blue-700">{{ assessment.eligibilityScore }}</p>
+                    <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Annual Salary</label>
+                    <p class="mt-1">\${{ assessment.employmentHistory.annualSalary | number:'1.0-0' }}</p>
                   </div>
                 }
               </div>
-              @if (assessment.recommendation) {
+              @if (assessment.llmDecision?.reason || assessment.eligibilityReason) {
                 <mat-divider class="my-4" />
                 <div>
-                  <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Recommendation</label>
-                  <p class="mt-1 text-gray-700">{{ assessment.recommendation }}</p>
+                  <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">AI Reasoning</label>
+                  <p class="mt-1 text-gray-700">{{ assessment.llmDecision?.reason ?? assessment.eligibilityReason }}</p>
                 </div>
               }
             </mat-card-content>
@@ -249,9 +247,14 @@ export class LoanApplicationDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    const navState = history.state as { application?: LoanApplicationResponse };
+    if (navState?.application) {
+      this.application = navState.application;
+    }
+
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
-      this.loading = true;
+      this.loading = !this.application;
       this.loanApplicationService.getLoanApplication(id).subscribe({
         next: (app) => {
           this.application = app;
@@ -259,8 +262,10 @@ export class LoanApplicationDetailComponent implements OnInit, OnDestroy {
         },
         error: () => {
           this.loading = false;
-          this.snackBar.open('Application not found', 'Close', { duration: 3000 });
-          this.router.navigate(['/borrower/applications']);
+          if (!this.application) {
+            this.snackBar.open('Application not found', 'Close', { duration: 3000 });
+            this.router.navigate(['/borrower/applications']);
+          }
         },
       });
     }

@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -101,6 +102,10 @@ public class PropertyService {
             existing.createdAt());
     store.save(updated);
     return updated;
+  }
+
+  public Page<Property> listAll(int page, int size) {
+    return store.findAll(page, size);
   }
 
   public List<Property> listBySeller(String sellerId) {

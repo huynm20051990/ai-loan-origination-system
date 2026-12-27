@@ -5,6 +5,9 @@ import com.ai.loan.origination.system.property.model.Property;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -48,6 +51,13 @@ class PropertyStoreImpl implements PropertyStore {
   @Override
   public List<Property> findBySellerId(String sellerId) {
     return jpaRepository.findBySellerId(sellerId).stream().map(this::toProperty).toList();
+  }
+
+  @Override
+  public Page<Property> findAll(int page, int size) {
+    return jpaRepository
+        .findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")))
+        .map(this::toProperty);
   }
 
   @Override

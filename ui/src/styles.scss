@@ -24,3 +24,14 @@ body {
   --color-navy: #0F2044;
   --color-gold: #C9A227;
 }
+
+.property-detail-panel .mat-mdc-dialog-container {
+  padding: 0 !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+}
+
+.property-detail-panel .mdc-dialog__surface {
+  border-radius: 16px !important;
+  overflow: hidden;
+}

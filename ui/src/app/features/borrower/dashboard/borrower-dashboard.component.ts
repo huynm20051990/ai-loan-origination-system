@@ -1,113 +1,186 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { LoanApplicationService } from '../../../core/services/loan-application.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { CurrencyFormatPipe } from '../../../shared/pipes/currency-format.pipe';
 
 @Component({
   selector: 'app-borrower-dashboard',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    RouterLink,
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule,
-    MatFormFieldModule,
-    MatInputModule,
-    StatusBadgeComponent,
-    CurrencyFormatPipe,
-  ],
+  imports: [CommonModule, RouterLink, MatIconModule, StatusBadgeComponent, CurrencyFormatPipe],
   template: `
-    <div class="max-w-4xl mx-auto">
+    <div style="max-width: 860px;">
+      <!-- Page header -->
       <div class="mb-8">
-        <h1 class="text-2xl font-bold text-gray-800">Welcome Back</h1>
-        <p class="text-gray-500">Find your dream home and apply for a mortgage</p>
+        <p class="text-xs font-semibold uppercase tracking-widest mb-1" style="color: #9CA3AF;">Borrower Portal</p>
+        <h1 class="text-2xl font-bold leading-tight" style="color: #0F2044;">{{ greeting }}, {{ firstName }}</h1>
+        <p class="text-sm mt-1" style="color: #6B7280;">Find your dream home and apply for a mortgage</p>
       </div>
 
-      <!-- Quick actions -->
-      <div class="grid grid-cols-2 gap-4 mb-8">
-        <mat-card class="cursor-pointer hover:shadow-md transition-shadow" routerLink="/borrower/search">
-          <mat-card-content class="p-6 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
-              <mat-icon class="text-blue-600">search</mat-icon>
+      <!-- Stats row -->
+      <div class="grid grid-cols-3 gap-4 mb-8">
+        <div class="rounded-xl px-5 py-4"
+             style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-7 h-7 rounded-lg flex items-center justify-center"
+                 style="background-color: rgba(5,150,105,0.1);">
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #059669;">description</mat-icon>
             </div>
-            <div>
-              <p class="font-semibold text-gray-800">Search Properties</p>
-              <p class="text-sm text-gray-500">Use AI-powered semantic search</p>
+            <p class="text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF;">Applications</p>
+          </div>
+          <p class="text-2xl font-bold" style="color: #0F2044;">{{ totalApplications }}</p>
+        </div>
+        <div class="rounded-xl px-5 py-4"
+             style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-7 h-7 rounded-lg flex items-center justify-center"
+                 style="background-color: rgba(5,150,105,0.1);">
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #059669;">check_circle</mat-icon>
             </div>
-          </mat-card-content>
-        </mat-card>
+            <p class="text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF;">Approved</p>
+          </div>
+          <p class="text-2xl font-bold" style="color: #0F2044;">{{ approvedCount }}</p>
+        </div>
+        <div class="rounded-xl px-5 py-4"
+             style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-7 h-7 rounded-lg flex items-center justify-center"
+                 style="background-color: rgba(249,115,22,0.1);">
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #F97316;">schedule</mat-icon>
+            </div>
+            <p class="text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF;">In Progress</p>
+          </div>
+          <p class="text-2xl font-bold" style="color: #0F2044;">{{ pendingCount }}</p>
+        </div>
+      </div>
 
-        <mat-card class="cursor-pointer hover:shadow-md transition-shadow" routerLink="/borrower/applications">
-          <mat-card-content class="p-6 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
-              <mat-icon class="text-green-600">description</mat-icon>
-            </div>
-            <div>
-              <p class="font-semibold text-gray-800">My Applications</p>
-              <p class="text-sm text-gray-500">Track your loan applications</p>
-            </div>
-          </mat-card-content>
-        </mat-card>
+      <!-- Quick action cards -->
+      <div class="grid grid-cols-2 gap-4 mb-8">
+        <a routerLink="/borrower/search"
+           class="quick-action flex items-center gap-4 rounded-xl p-5 cursor-pointer"
+           style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06); text-decoration: none;">
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+               style="background-color: rgba(5,150,105,0.1);">
+            <mat-icon style="color: #059669;">search</mat-icon>
+          </div>
+          <div>
+            <p class="font-semibold text-sm" style="color: #111827;">Search Properties</p>
+            <p class="text-xs mt-0.5" style="color: #9CA3AF;">Use AI-powered semantic search</p>
+          </div>
+          <mat-icon class="ml-auto" style="color: #D1D5DB; font-size: 18px; width: 18px; height: 18px;">chevron_right</mat-icon>
+        </a>
+
+        <a routerLink="/borrower/applications"
+           class="quick-action flex items-center gap-4 rounded-xl p-5 cursor-pointer"
+           style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06); text-decoration: none;">
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+               style="background-color: rgba(5,150,105,0.1);">
+            <mat-icon style="color: #059669;">description</mat-icon>
+          </div>
+          <div>
+            <p class="font-semibold text-sm" style="color: #111827;">My Application</p>
+            <p class="text-xs mt-0.5" style="color: #9CA3AF;">Track your loan applications</p>
+          </div>
+          <mat-icon class="ml-auto" style="color: #D1D5DB; font-size: 18px; width: 18px; height: 18px;">chevron_right</mat-icon>
+        </a>
       </div>
 
       <!-- Recent Applications -->
       <div>
         <div class="flex justify-between items-center mb-4">
-          <h2 class="text-lg font-semibold text-gray-700">Recent Applications</h2>
-          <a mat-button routerLink="/borrower/applications">View All</a>
+          <h2 class="text-base font-semibold" style="color: #0F2044;">Recent Applications</h2>
+          <a routerLink="/borrower/applications"
+             class="text-xs font-semibold" style="color: #059669; text-decoration: none;">View All →</a>
         </div>
 
         @if (recentApplications.length === 0) {
-          <mat-card>
-            <mat-card-content class="p-8 flex flex-col items-center text-gray-400">
-              <mat-icon class="text-5xl mb-3" style="font-size: 48px; width: 48px; height: 48px;">inbox</mat-icon>
-              <p>No loan applications yet.</p>
-              <a mat-raised-button color="primary" routerLink="/borrower/search" class="mt-3">
-                Search for Properties
-              </a>
-            </mat-card-content>
-          </mat-card>
+          <div class="rounded-2xl flex flex-col items-center py-12 px-6 text-center"
+               style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+            <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-4"
+                 style="background-color: #F3F4F6;">
+              <mat-icon style="font-size: 28px; width: 28px; height: 28px; color: #9CA3AF;">inbox</mat-icon>
+            </div>
+            <p class="text-sm font-medium mb-1" style="color: #374151;">No applications yet</p>
+            <p class="text-xs mb-5" style="color: #9CA3AF;">Search for a property to get started</p>
+            <a routerLink="/borrower/search"
+               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold"
+               style="background-color: #059669; color: white; text-decoration: none; box-shadow: 0 2px 8px rgba(5,150,105,0.25);">
+              Search for Properties
+            </a>
+          </div>
         } @else {
-          <div class="space-y-3">
-            @for (app of recentApplications; track app.id) {
-              <mat-card class="cursor-pointer hover:shadow-md transition-shadow"
-                        [routerLink]="['/borrower/applications', app.id]">
-                <mat-card-content class="p-4 flex items-center justify-between">
+          <div class="rounded-2xl overflow-hidden"
+               style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
+            @for (app of recentApplications; track app.id; let last = $last) {
+              <a [routerLink]="['/borrower/applications', app.id]"
+                 class="flex items-center justify-between px-5 py-4 cursor-pointer transition-colors app-row"
+                 [style.border-bottom]="last ? 'none' : '1px solid #F3F4F6'"
+                 style="text-decoration: none;">
+                <div class="flex items-center gap-4">
+                  <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                       style="background-color: rgba(33,150,243,0.08);">
+                    <mat-icon style="font-size: 16px; width: 16px; height: 16px; color: #2196F3;">description</mat-icon>
+                  </div>
                   <div>
-                    <p class="font-medium text-gray-800">{{ app.applicationNumber }}</p>
-                    <p class="text-sm text-gray-500">
+                    <p class="text-sm font-semibold" style="color: #111827;">{{ app.applicationNumber }}</p>
+                    <p class="text-xs mt-0.5" style="color: #9CA3AF;">
                       Property: {{ app.propertyId.substring(0, 8) }}...
                     </p>
                   </div>
-                  <div class="flex items-center gap-4">
-                    <span class="font-semibold text-green-700">{{ app.loanAmount | currencyFormat }}</span>
-                    <app-status-badge [status]="app.status" />
-                  </div>
-                </mat-card-content>
-              </mat-card>
+                </div>
+                <div class="flex items-center gap-4">
+                  <span class="text-sm font-semibold" style="color: #059669;">{{ app.loanAmount | currencyFormat }}</span>
+                  <app-status-badge [status]="app.status" />
+                  <mat-icon style="color: #D1D5DB; font-size: 16px; width: 16px; height: 16px;">chevron_right</mat-icon>
+                </div>
+              </a>
             }
           </div>
         }
       </div>
     </div>
+
+    <style>
+      .app-row:hover { background-color: #F9FAFB; }
+      .quick-action:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important; }
+    </style>
   `,
 })
 export class BorrowerDashboardComponent {
   private readonly loanApplicationService = inject(LoanApplicationService);
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+
+  get greeting(): string {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  get firstName(): string {
+    return this.authService.displayName();
+  }
 
   get recentApplications() {
     const all = this.loanApplicationService.applications$.getValue();
     return all.slice(-3).reverse();
+  }
+
+  get totalApplications(): number {
+    return this.loanApplicationService.applications$.getValue().length;
+  }
+
+  get approvedCount(): number {
+    return this.loanApplicationService.applications$.getValue()
+      .filter((a) => a.status.value === 'APPROVED').length;
+  }
+
+  get pendingCount(): number {
+    return this.loanApplicationService.applications$.getValue()
+      .filter((a) => a.status.value !== 'APPROVED' && a.status.value !== 'DENIED').length;
   }
 }

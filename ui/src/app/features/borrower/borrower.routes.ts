@@ -6,13 +6,7 @@ export const BORROWER_ROUTES: Routes = [
     path: '',
     component: ShellComponent,
     children: [
-      {
-        path: '',
-        loadComponent: () =>
-          import('./dashboard/borrower-dashboard.component').then(
-            (m) => m.BorrowerDashboardComponent
-          ),
-      },
+      { path: '', redirectTo: 'search', pathMatch: 'full' },
       {
         path: 'search',
         loadComponent: () =>

@@ -30,6 +30,13 @@ class TestAssessmentRepositoryConfig {
       public Optional<Assessment> findById(UUID assessmentId) {
         return Optional.ofNullable(store.get(assessmentId));
       }
+
+      @Override
+      public Optional<Assessment> findByLoanApplicationId(UUID loanApplicationId) {
+        return store.values().stream()
+            .filter(a -> a.loanApplicationId().equals(loanApplicationId))
+            .findFirst();
+      }
     };
   }
 }

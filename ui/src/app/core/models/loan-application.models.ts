@@ -3,15 +3,23 @@ export interface ApplicationStatus {
   displayName: string;
 }
 
+export interface PagedResponse<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
 export interface SubmitLoanApplicationRequest {
-  borrowerId: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  dateOfBirth: string;
+  ssn: string;
   propertyId: string;
   loanAmount: string;
-  ssn: string;
-  dateOfBirth: string;
-  annualIncome: string;
-  employmentStatus: string;
-  creditScore?: number;
+  loanPurpose?: string;
 }
 
 export interface UpdateLoanApplicationStatusRequest {
@@ -23,15 +31,15 @@ export interface LoanApplicationResponse {
   id: string;
   applicationNumber: string;
   borrowerId: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  dateOfBirth: string;
+  ssn: string;
   propertyId: string;
   loanAmount: string;
+  loanPurpose?: string;
   status: ApplicationStatus;
-  ssn?: string;
-  dateOfBirth: string;
-  annualIncome: string;
-  employmentStatus: string;
-  creditScore?: number;
   reason?: string;
-  submittedAt: string;
-  updatedAt: string;
+  createdAt: string;
 }

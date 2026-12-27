@@ -2,33 +2,35 @@ export type PropertyType = 'SINGLE_FAMILY' | 'CONDO' | 'MULTI_FAMILY' | 'COMMERC
 export type PropertyUsage = 'PRIMARY_RESIDENCE' | 'INVESTMENT';
 export type OwnershipStatus = 'FREE_AND_CLEAR' | 'MORTGAGED' | 'INHERITED';
 
-export interface AddPropertyRequest {
-  sellerId: string;
-  streetAddress: string;
+export interface AddressDto {
+  street: string;
   city: string;
   state: string;
-  zipCode: string;
+  zip: string;
+  country: string;
+}
+
+export interface AddPropertyRequest {
+  sellerId: string;
+  address: AddressDto;
   propertyType: PropertyType;
-  propertyUsage: PropertyUsage;
+  usage: PropertyUsage;
   ownershipStatus: OwnershipStatus;
-  askingPrice: string;
-  squareFootage: string;
+  askingPrice: number;
+  squareFootage: number;
   bedrooms: number;
   bathrooms: number;
   yearBuilt: number;
-  description?: string;
+  description: string;
 }
 
 export interface UpdatePropertyRequest {
-  streetAddress?: string;
-  city?: string;
-  state?: string;
-  zipCode?: string;
+  address?: AddressDto;
   propertyType?: PropertyType;
-  propertyUsage?: PropertyUsage;
+  usage?: PropertyUsage;
   ownershipStatus?: OwnershipStatus;
-  askingPrice?: string;
-  squareFootage?: string;
+  askingPrice?: number;
+  squareFootage?: number;
   bedrooms?: number;
   bathrooms?: number;
   yearBuilt?: number;
@@ -36,27 +38,31 @@ export interface UpdatePropertyRequest {
 }
 
 export interface PropertyResponse {
-  id: string;
+  propertyId: string;
   sellerId: string;
-  streetAddress: string;
-  city: string;
-  state: string;
-  zipCode: string;
+  address: AddressDto;
   propertyType: PropertyType;
-  propertyUsage: PropertyUsage;
+  usage: PropertyUsage;
   ownershipStatus: OwnershipStatus;
-  askingPrice: string;
-  squareFootage: string;
+  askingPrice: number;
+  squareFootage: number;
   bedrooms: number;
   bathrooms: number;
   yearBuilt: number;
-  description?: string;
+  description: string;
   createdAt: string;
-  updatedAt: string;
 }
 
 export interface PropertySearchResult {
   property: PropertyResponse;
   relevanceScore: number;
   snippet?: string;
+}
+
+export interface PagedResponse<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
 }

@@ -34,6 +34,8 @@ public class SecurityConfig {
             auth ->
                 auth.requestMatchers("/actuator/health/**")
                     .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/loan-applications/banker/**")
+                    .hasRole("BANKER")
                     .requestMatchers(HttpMethod.PATCH, "/api/v1/loan-applications/*/status")
                     .hasRole("BANKER")
                     .anyRequest()

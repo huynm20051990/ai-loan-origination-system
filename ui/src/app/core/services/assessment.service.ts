@@ -16,4 +16,10 @@ export class AssessmentService {
   getAssessment(id: string): Observable<AssessmentResponse> {
     return this.http.get<AssessmentResponse>(`${this.baseUrl}/${id}`);
   }
+
+  getAssessmentByApplicationId(loanApplicationId: string): Observable<AssessmentResponse> {
+    return this.http.get<AssessmentResponse>(
+      `${this.baseUrl}/by-application/${loanApplicationId}`
+    );
+  }
 }

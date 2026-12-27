@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -61,8 +61,8 @@ import {
                 <mat-icon class="text-blue-600">home</mat-icon>
               </div>
               <div>
-                <mat-card-title class="text-xl">{{ property.streetAddress }}</mat-card-title>
-                <mat-card-subtitle>{{ property.city }}, {{ property.state }} {{ property.zipCode }}</mat-card-subtitle>
+                <mat-card-title class="text-xl">{{ property.address.street }}</mat-card-title>
+                <mat-card-subtitle>{{ property.address.city }}, {{ property.address.state }} {{ property.address.zip }}</mat-card-subtitle>
               </div>
             </div>
           </mat-card-header>
@@ -80,7 +80,7 @@ import {
                   </div>
                   <div class="flex justify-between">
                     <dt class="text-gray-500">Usage</dt>
-                    <dd class="font-medium">{{ formatEnum(property.propertyUsage) }}</dd>
+                    <dd class="font-medium">{{ formatEnum(property.usage) }}</dd>
                   </div>
                   <div class="flex justify-between">
                     <dt class="text-gray-500">Ownership</dt>
@@ -127,7 +127,6 @@ import {
             <mat-divider class="my-4" />
             <div class="flex gap-8 text-sm text-gray-400">
               <span>Listed: {{ property.createdAt | date: 'medium' }}</span>
-              <span>Updated: {{ property.updatedAt | date: 'medium' }}</span>
             </div>
           </mat-card-content>
         </mat-card>
@@ -141,6 +140,7 @@ export class PropertyDetailComponent implements OnInit {
   private readonly propertyService = inject(PropertyService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   property: PropertyResponse | null = null;
   loading = false;
@@ -153,9 +153,11 @@ export class PropertyDetailComponent implements OnInit {
         next: (p) => {
           this.property = p;
           this.loading = false;
+          this.cdr.detectChanges();
         },
         error: () => {
           this.loading = false;
+          this.cdr.detectChanges();
           this.snackBar.open('Property not found', 'Close', { duration: 3000 });
           this.router.navigate(['/seller']);
         },
@@ -165,7 +167,7 @@ export class PropertyDetailComponent implements OnInit {
 
   edit(): void {
     if (this.property) {
-      this.router.navigate(['/seller/properties', this.property.id, 'edit']);
+      this.router.navigate(['/seller/properties', this.property.propertyId, 'edit']);
     }
   }
 
@@ -174,14 +176,14 @@ export class PropertyDetailComponent implements OnInit {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       data: {
         title: 'Delete Property',
-        message: `Are you sure you want to delete "${this.property.streetAddress}"?`,
+        message: `Are you sure you want to delete "${this.property.address.street}"?`,
         confirmLabel: 'Delete',
         confirmColor: 'warn',
       } as ConfirmDialogData,
     });
     dialogRef.afterClosed().subscribe((confirmed) => {
       if (confirmed && this.property) {
-        this.propertyService.deleteProperty(this.property.id).subscribe({
+        this.propertyService.deleteProperty(this.property.propertyId).subscribe({
           next: () => {
             this.snackBar.open('Property deleted', 'Close', { duration: 3000 });
             this.router.navigate(['/seller']);

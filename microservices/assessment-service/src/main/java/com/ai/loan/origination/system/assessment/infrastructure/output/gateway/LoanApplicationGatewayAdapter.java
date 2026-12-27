@@ -67,7 +67,7 @@ public class LoanApplicationGatewayAdapter implements LoanApplicationGatewayPort
     LoanAppDetails details =
         restClient
             .get()
-            .uri("/api/v1/loan-applications/{id}", loanApplicationId)
+            .uri("/api/v1/loan-applications/banker/{id}", loanApplicationId)
             .retrieve()
             .onStatus(
                 status -> status == HttpStatus.NOT_FOUND,

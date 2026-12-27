@@ -112,36 +112,32 @@ function ageValidator(control: AbstractControl): ValidationErrors | null {
             </mat-form-field>
 
             <mat-form-field appearance="outline">
-              <mat-label>Annual Income ($)</mat-label>
-              <input matInput formControlName="annualIncome" placeholder="85000.00" />
-              @if (form.get('annualIncome')?.hasError('required') && form.get('annualIncome')?.touched) {
-                <mat-error>Annual income is required</mat-error>
+              <mat-label>Full Name</mat-label>
+              <input matInput formControlName="fullName" placeholder="John Smith" />
+              @if (form.get('fullName')?.hasError('required') && form.get('fullName')?.touched) {
+                <mat-error>Full name is required</mat-error>
               }
             </mat-form-field>
 
             <mat-form-field appearance="outline">
-              <mat-label>Employment Status</mat-label>
-              <mat-select formControlName="employmentStatus">
-                <mat-option value="EMPLOYED">Employed</mat-option>
-                <mat-option value="SELF_EMPLOYED">Self Employed</mat-option>
-                <mat-option value="RETIRED">Retired</mat-option>
-                <mat-option value="UNEMPLOYED">Unemployed</mat-option>
-              </mat-select>
-              @if (form.get('employmentStatus')?.hasError('required') && form.get('employmentStatus')?.touched) {
-                <mat-error>Employment status is required</mat-error>
+              <mat-label>Email</mat-label>
+              <input matInput type="email" formControlName="email" placeholder="john@example.com" />
+              @if (form.get('email')?.hasError('required') && form.get('email')?.touched) {
+                <mat-error>Email is required</mat-error>
+              }
+              @if (form.get('email')?.hasError('email') && form.get('email')?.touched) {
+                <mat-error>Enter a valid email</mat-error>
               }
             </mat-form-field>
 
             <mat-form-field appearance="outline">
-              <mat-label>Credit Score (optional)</mat-label>
-              <input matInput type="number" formControlName="creditScore"
-                     placeholder="720" min="300" max="850" />
-              @if (form.get('creditScore')?.hasError('min') && form.get('creditScore')?.touched) {
-                <mat-error>Credit score must be between 300 and 850</mat-error>
-              }
-              @if (form.get('creditScore')?.hasError('max') && form.get('creditScore')?.touched) {
-                <mat-error>Credit score must be between 300 and 850</mat-error>
-              }
+              <mat-label>Phone (optional)</mat-label>
+              <input matInput formControlName="phone" placeholder="+1-555-000-1234" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Loan Purpose (optional)</mat-label>
+              <input matInput formControlName="loanPurpose" placeholder="e.g. Primary residence" />
             </mat-form-field>
           </div>
 
@@ -174,14 +170,12 @@ export class LoanApplicationFormComponent implements OnInit {
   form = this.fb.group({
     propertyId: ['', Validators.required],
     loanAmount: ['', [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
-    ssn: [
-      '',
-      [Validators.required, Validators.pattern(/^\d{3}-\d{2}-\d{4}$/)],
-    ],
+    fullName: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    ssn: ['', [Validators.required, Validators.pattern(/^\d{3}-\d{2}-\d{4}$/)]],
     dateOfBirth: [null as Date | null, [Validators.required, ageValidator]],
-    annualIncome: ['', Validators.required],
-    employmentStatus: ['', Validators.required],
-    creditScore: [null as number | null, [Validators.min(300), Validators.max(850)]],
+    phone: [''],
+    loanPurpose: [''],
   });
 
   ngOnInit(): void {
@@ -204,14 +198,14 @@ export class LoanApplicationFormComponent implements OnInit {
 
     this.loanApplicationService
       .submitLoanApplication({
-        borrowerId: this.authService.userId(),
+        fullName: v.fullName!,
+        email: v.email!,
+        phone: v.phone || undefined,
         propertyId: v.propertyId!,
         loanAmount: v.loanAmount!,
         ssn: v.ssn!,
         dateOfBirth: dobStr,
-        annualIncome: v.annualIncome!,
-        employmentStatus: v.employmentStatus!,
-        creditScore: v.creditScore ?? undefined,
+        loanPurpose: v.loanPurpose || undefined,
       })
       .subscribe({
         next: (app) => {

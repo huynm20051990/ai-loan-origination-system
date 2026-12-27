@@ -9,6 +9,9 @@ interface JwtPayload {
     roles: string[];
   };
   exp?: number;
+  preferred_username?: string;
+  given_name?: string;
+  family_name?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -19,10 +22,12 @@ export class AuthService {
     clientId: environment.keycloakClientId,
   });
 
-  private _token: string | null = null;
+  private static readonly TOKEN_KEY = 'auth_token';
+
+  private _token: string | null = sessionStorage.getItem(AuthService.TOKEN_KEY);
   private _ropcMode = false;
 
-  readonly token$ = new BehaviorSubject<string | null>(null);
+  readonly token$ = new BehaviorSubject<string | null>(this._token);
 
   async init(): Promise<void> {
     // No Keycloak redirect init — ROPC login is used exclusively for demo purposes.
@@ -52,6 +57,7 @@ export class AuthService {
     const data = await response.json();
     this._token = data['access_token'] as string;
     this._ropcMode = true;
+    sessionStorage.setItem(AuthService.TOKEN_KEY, this._token);
     this.token$.next(this._token);
   }
 
@@ -74,12 +80,21 @@ export class AuthService {
     return payload?.sub ?? '';
   }
 
+  displayName(): string {
+    const payload = this.parseToken();
+    if (!payload) return '';
+    if (payload.given_name) return payload.given_name;
+    if (payload.preferred_username) return payload.preferred_username;
+    return payload.sub;
+  }
+
   getToken(): string | null {
     return this._token;
   }
 
   logout(): void {
     this._token = null;
+    sessionStorage.removeItem(AuthService.TOKEN_KEY);
     this.token$.next(null);
     if (!this._ropcMode) {
       this.keycloak.logout({ redirectUri: window.location.origin + '/login' });

@@ -2,90 +2,140 @@ import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-banker-dashboard',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule,
-    MatFormFieldModule,
-    MatInputModule,
-  ],
+  imports: [CommonModule, ReactiveFormsModule, MatIconModule],
   template: `
-    <div class="max-w-2xl mx-auto">
+    <div style="max-width: 680px;">
+      <!-- Page header -->
       <div class="mb-8">
-        <h1 class="text-2xl font-bold text-gray-800">Banker Dashboard</h1>
-        <p class="text-gray-500">Review and approve loan applications</p>
+        <p class="text-xs font-semibold uppercase tracking-widest mb-1" style="color: #9CA3AF;">Banker Portal</p>
+        <h1 class="text-2xl font-bold leading-tight" style="color: #0F2044;">{{ greeting }}, {{ firstName }}</h1>
+        <p class="text-sm mt-1" style="color: #6B7280;">Review and approve loan applications</p>
       </div>
 
-      <!-- Info card -->
-      <mat-card class="mb-6" style="border-left: 4px solid #9C27B0;">
-        <mat-card-content class="p-6">
-          <div class="flex items-start gap-4">
-            <div class="w-12 h-12 rounded-full flex items-center justify-center"
-                 style="background-color: #F3E5F5;">
-              <mat-icon style="color: #9C27B0;">info</mat-icon>
+      <!-- Stats row -->
+      <div class="grid grid-cols-3 gap-4 mb-8">
+        <div class="rounded-xl px-5 py-4"
+             style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-7 h-7 rounded-lg flex items-center justify-center"
+                 style="background-color: rgba(124,58,237,0.1);">
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #7C3AED;">pending</mat-icon>
             </div>
-            <div>
-              <h3 class="font-semibold text-gray-800 mb-2">Application Review Queue</h3>
-              <p class="text-gray-600 text-sm leading-relaxed">
-                To review a loan application, enter its Application ID (UUID) below.
-                Applications in <strong>PENDING_APPROVAL</strong> status are ready for
-                your review. You can approve or deny each application after examining the
-                borrower's details and assessment results.
-              </p>
-              <div class="mt-3 p-3 rounded bg-purple-50 text-purple-700 text-sm">
-                <mat-icon class="text-sm" style="vertical-align: middle; margin-right: 4px;">lightbulb</mat-icon>
-                Ask the borrower or assessor for the Application ID, or check your internal queue system.
-              </div>
-            </div>
+            <p class="text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF;">Pending</p>
           </div>
-        </mat-card-content>
-      </mat-card>
+          <p class="text-2xl font-bold" style="color: #0F2044;">—</p>
+        </div>
+        <div class="rounded-xl px-5 py-4"
+             style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-7 h-7 rounded-lg flex items-center justify-center"
+                 style="background-color: rgba(5,150,105,0.1);">
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #059669;">check_circle</mat-icon>
+            </div>
+            <p class="text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF;">Approved</p>
+          </div>
+          <p class="text-2xl font-bold" style="color: #0F2044;">—</p>
+        </div>
+        <div class="rounded-xl px-5 py-4"
+             style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-7 h-7 rounded-lg flex items-center justify-center"
+                 style="background-color: rgba(239,68,68,0.1);">
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #EF4444;">cancel</mat-icon>
+            </div>
+            <p class="text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF;">Denied</p>
+          </div>
+          <p class="text-2xl font-bold" style="color: #0F2044;">—</p>
+        </div>
+      </div>
+
+      <!-- Info banner -->
+      <div class="rounded-xl p-4 mb-6 flex items-start gap-3"
+           style="background: rgba(124,58,237,0.05); border: 1px solid rgba(124,58,237,0.18);">
+        <mat-icon style="color: #7C3AED; font-size: 18px; width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0;">info</mat-icon>
+        <p class="text-sm leading-relaxed" style="color: #374151;">
+          Enter an Application ID to load its details. Applications in
+          <span class="font-semibold" style="color: #7C3AED;">PENDING_APPROVAL</span>
+          status are ready for review.
+        </p>
+      </div>
 
       <!-- Lookup form -->
-      <mat-card>
-        <mat-card-header class="p-4">
-          <mat-card-title>Look Up Application</mat-card-title>
-          <mat-card-subtitle>Enter the application UUID to load its details</mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content class="px-6 pb-6">
+      <div class="rounded-2xl overflow-hidden"
+           style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
+        <div class="px-6 py-4" style="border-bottom: 1px solid #F3F4F6;">
+          <p class="font-semibold" style="color: #0F2044;">Look Up Application</p>
+          <p class="text-xs mt-0.5" style="color: #9CA3AF;">Enter the application UUID to load its details</p>
+        </div>
+        <div class="p-6">
           <form [formGroup]="lookupForm" (ngSubmit)="lookUp()">
-            <mat-form-field appearance="outline" class="w-full mb-4">
-              <mat-label>Application ID (UUID)</mat-label>
-              <input matInput formControlName="applicationId"
-                     placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000" />
-              <mat-icon matSuffix>search</mat-icon>
+            <div class="mb-5">
+              <label class="block text-xs font-semibold uppercase tracking-widest mb-2"
+                     style="color: #9CA3AF;">Application ID (UUID)</label>
+              <div class="relative">
+                <input
+                  formControlName="applicationId"
+                  class="lookup-input w-full px-4 py-3 rounded-xl text-sm"
+                  style="border: 1px solid #E5E7EB; background: #F9FAFB; color: #111827; outline: none;"
+                  placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000"
+                />
+                <mat-icon class="absolute right-3"
+                          style="top: 50%; transform: translateY(-50%); font-size: 16px; width: 16px; height: 16px; color: #9CA3AF;">
+                  search
+                </mat-icon>
+              </div>
               @if (lookupForm.get('applicationId')?.hasError('required') &&
                    lookupForm.get('applicationId')?.touched) {
-                <mat-error>Application ID is required</mat-error>
+                <p class="text-xs mt-1.5" style="color: #EF4444;">Application ID is required</p>
               }
-            </mat-form-field>
+            </div>
             <div class="flex justify-end">
-              <button mat-raised-button color="primary" type="submit"
-                      [disabled]="lookupForm.invalid">
-                <mat-icon>open_in_new</mat-icon>
+              <button
+                type="submit"
+                class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-opacity"
+                style="background-color: #7C3AED; color: white; border: none; box-shadow: 0 2px 8px rgba(124,58,237,0.25); opacity: 1;"
+                [style.opacity]="lookupForm.invalid ? '0.5' : '1'"
+                [disabled]="lookupForm.invalid"
+              >
+                <mat-icon style="font-size: 16px; width: 16px; height: 16px;">open_in_new</mat-icon>
                 Review Application
               </button>
             </div>
           </form>
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </div>
     </div>
+
+    <style>
+      .lookup-input:focus {
+        border-color: #7C3AED !important;
+        background: white !important;
+        box-shadow: 0 0 0 3px rgba(124,58,237,0.1);
+      }
+    </style>
   `,
 })
 export class BankerDashboardComponent {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+
+  get greeting(): string {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  get firstName(): string {
+    return this.authService.displayName();
+  }
 
   lookupForm = this.fb.group({
     applicationId: ['', Validators.required],

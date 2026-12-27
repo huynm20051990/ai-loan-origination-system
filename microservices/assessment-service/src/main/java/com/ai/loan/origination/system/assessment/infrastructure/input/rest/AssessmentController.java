@@ -7,6 +7,7 @@ import com.ai.loan.origination.system.api.core.assessment.dto.FinancialData;
 import com.ai.loan.origination.system.api.core.assessment.dto.LlmDecisionData;
 import com.ai.loan.origination.system.api.core.assessment.dto.StartAssessmentRequest;
 import com.ai.loan.origination.system.api.core.assessment.v1.AssessmentAPI;
+import com.ai.loan.origination.system.assessment.application.port.input.FindAssessmentByApplicationUseCase;
 import com.ai.loan.origination.system.assessment.application.port.input.GetAssessmentUseCase;
 import com.ai.loan.origination.system.assessment.application.port.input.StartAssessmentCommand;
 import com.ai.loan.origination.system.assessment.application.port.input.StartAssessmentUseCase;
@@ -26,12 +27,16 @@ public class AssessmentController implements AssessmentAPI {
 
   private final StartAssessmentUseCase startAssessmentUseCase;
   private final GetAssessmentUseCase getAssessmentUseCase;
+  private final FindAssessmentByApplicationUseCase findAssessmentByApplicationUseCase;
 
   /** Creates the controller with its required use cases. */
   public AssessmentController(
-      StartAssessmentUseCase startAssessmentUseCase, GetAssessmentUseCase getAssessmentUseCase) {
+      StartAssessmentUseCase startAssessmentUseCase,
+      GetAssessmentUseCase getAssessmentUseCase,
+      FindAssessmentByApplicationUseCase findAssessmentByApplicationUseCase) {
     this.startAssessmentUseCase = startAssessmentUseCase;
     this.getAssessmentUseCase = getAssessmentUseCase;
+    this.findAssessmentByApplicationUseCase = findAssessmentByApplicationUseCase;
   }
 
   @Override
@@ -46,6 +51,13 @@ public class AssessmentController implements AssessmentAPI {
   @Override
   public AssessmentResponse getAssessment(UUID assessmentId) {
     Assessment assessment = getAssessmentUseCase.getAssessment(assessmentId);
+    return toResponse(assessment);
+  }
+
+  @Override
+  public AssessmentResponse getAssessmentByApplication(UUID loanApplicationId) {
+    Assessment assessment =
+        findAssessmentByApplicationUseCase.findByLoanApplicationId(loanApplicationId);
     return toResponse(assessment);
   }
 

@@ -94,28 +94,20 @@ import {
                 <p class="font-semibold text-green-700 text-xl mt-1">{{ application.loanAmount | currencyFormat }}</p>
               </div>
               <div>
-                <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Annual Income</label>
-                <p class="font-semibold text-gray-800 mt-1">{{ application.annualIncome | currencyFormat }}</p>
+                <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Full Name</label>
+                <p class="font-semibold text-gray-800 mt-1">{{ application.fullName }}</p>
               </div>
               <div>
-                <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Employment</label>
-                <p class="mt-1">{{ formatEnum(application.employmentStatus) }}</p>
+                <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Email</label>
+                <p class="mt-1">{{ application.email }}</p>
               </div>
-              @if (application.creditScore) {
-                <div>
-                  <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Credit Score</label>
-                  <p class="mt-1 font-semibold" [style.color]="creditScoreColor(application.creditScore)">
-                    {{ application.creditScore }}
-                  </p>
-                </div>
-              }
               <div>
                 <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Date of Birth</label>
                 <p class="mt-1">{{ application.dateOfBirth }}</p>
               </div>
               <div>
                 <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Submitted</label>
-                <p class="mt-1">{{ application.submittedAt | date: 'medium' }}</p>
+                <p class="mt-1">{{ application.createdAt | date: 'medium' }}</p>
               </div>
             </div>
 
@@ -225,7 +217,7 @@ export class ApplicationReviewComponent implements OnInit {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.loading = true;
-      this.loanApplicationService.getLoanApplication(id).subscribe({
+      this.loanApplicationService.getLoanApplicationForBanker(id).subscribe({
         next: (app) => {
           this.application = app;
           this.loading = false;
@@ -299,7 +291,7 @@ export class ApplicationReviewComponent implements OnInit {
   }
 
   goBack(): void {
-    this.router.navigate(['/banker']);
+    this.router.navigate(['/banker/applications/pending']);
   }
 
   formatEnum(value: string): string {

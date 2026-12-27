@@ -49,4 +49,6 @@ tasks.withType<Test> {
 	useJUnitPlatform()
 }
 
+tasks.named<Jar>("jar") { enabled = false }
+
 apply(from = "pitest.gradle")

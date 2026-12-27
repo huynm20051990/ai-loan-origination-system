@@ -7,7 +7,10 @@ import static org.mockito.BDDMockito.given;
 import com.ai.loan.origination.system.api.core.loan.application.dto.ApplicationStatus;
 import com.ai.loan.origination.system.api.core.loan.application.dto.UpdateLoanApplicationStatusRequest;
 import com.ai.loan.origination.system.api.core.loan.application.dto.UpdateLoanApplicationStatusResponse;
+import com.ai.loan.origination.system.loan.application.application.port.input.GetLoanApplicationForBankerUseCase;
 import com.ai.loan.origination.system.loan.application.application.port.input.GetLoanApplicationUseCase;
+import com.ai.loan.origination.system.loan.application.application.port.input.GetLoanApplicationsByBorrowerIdUseCase;
+import com.ai.loan.origination.system.loan.application.application.port.input.GetLoanApplicationsForBankerUseCase;
 import com.ai.loan.origination.system.loan.application.application.port.input.SubmitLoanApplicationUseCase;
 import com.ai.loan.origination.system.loan.application.application.port.input.UpdateLoanApplicationStatusUseCase;
 import com.ai.loan.origination.system.loan.application.application.port.input.UpdateStatusResult;
@@ -37,7 +40,23 @@ class LoanApplicationControllerTest {
 
   @Mock private GetLoanApplicationUseCase getLoanApplicationUseCase;
 
+  @Mock private GetLoanApplicationsByBorrowerIdUseCase getLoanApplicationsByBorrowerIdUseCase;
+
   @Mock private UpdateLoanApplicationStatusUseCase updateLoanApplicationStatusUseCase;
+
+  @Mock private GetLoanApplicationsForBankerUseCase getLoanApplicationsForBankerUseCase;
+
+  @Mock private GetLoanApplicationForBankerUseCase getLoanApplicationForBankerUseCase;
+
+  private LoanApplicationController controller() {
+    return new LoanApplicationController(
+        submitLoanApplicationUseCase,
+        getLoanApplicationUseCase,
+        getLoanApplicationsByBorrowerIdUseCase,
+        updateLoanApplicationStatusUseCase,
+        getLoanApplicationsForBankerUseCase,
+        getLoanApplicationForBankerUseCase);
+  }
 
   @Nested
   @DisplayName(
@@ -54,15 +73,12 @@ class LoanApplicationControllerTest {
           .willReturn(
               new UpdateStatusResult.SubmittedToAssessing(
                   reconstituted(LoanApplicationStatus.ASSESSING, "123-45-6789")));
-      LoanApplicationController controller =
-          new LoanApplicationController(
-              submitLoanApplicationUseCase,
-              getLoanApplicationUseCase,
-              updateLoanApplicationStatusUseCase);
 
       UpdateLoanApplicationStatusResponse response =
-          controller.updateLoanApplicationStatus(
-              APP_ID, new UpdateLoanApplicationStatusRequest(ApplicationStatus.ASSESSING, null));
+          controller()
+              .updateLoanApplicationStatus(
+                  APP_ID,
+                  new UpdateLoanApplicationStatusRequest(ApplicationStatus.ASSESSING, null));
 
       assertThat(response.borrowerProfile()).isNotNull();
       assertThat(response.borrowerProfile().ssn()).isEqualTo("123-45-6789");
@@ -77,16 +93,12 @@ class LoanApplicationControllerTest {
           .willReturn(
               new UpdateStatusResult.StatusAdvanced(
                   reconstituted(LoanApplicationStatus.PENDING_APPROVAL, "123-45-6789")));
-      LoanApplicationController controller =
-          new LoanApplicationController(
-              submitLoanApplicationUseCase,
-              getLoanApplicationUseCase,
-              updateLoanApplicationStatusUseCase);
 
       UpdateLoanApplicationStatusResponse response =
-          controller.updateLoanApplicationStatus(
-              APP_ID,
-              new UpdateLoanApplicationStatusRequest(ApplicationStatus.PENDING_APPROVAL, null));
+          controller()
+              .updateLoanApplicationStatus(
+                  APP_ID,
+                  new UpdateLoanApplicationStatusRequest(ApplicationStatus.PENDING_APPROVAL, null));
 
       assertThat(response.borrowerProfile()).isNull();
       assertThat(response.id()).isEqualTo(APP_ID);

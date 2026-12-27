@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 /** Request body for updating an existing property listing. */
@@ -17,4 +18,4 @@ public record UpdatePropertyRequest(
     @NotNull Integer bedrooms,
     @NotNull Integer bathrooms,
     @NotNull BigDecimal squareFootage,
-    @NotBlank String description) {}
+    @NotBlank @Size(max = 2000) String description) {}

@@ -35,6 +35,10 @@ services.property.base-url: http://property-service:8080
 
 spring.security.oauth2.resourceserver.jwt.jwk-set-uri: http://keycloak:8080/realms/loan-origination/protocol/openid-connect/certs
 
+logging.level.org.springframework.security: DEBUG
+logging.level.org.springframework.web.servlet.DispatcherServlet: DEBUG
+logging.level.org.springframework.web.servlet.mvc.method.annotation: TRACE
+
 ---
 spring.config.activate.on-profile: prod
 
