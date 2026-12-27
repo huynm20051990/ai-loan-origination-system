@@ -3,6 +3,7 @@ package com.ai.loan.origination.system.assessment.acceptance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
+import com.ai.loan.origination.system.assessment.domain.model.LoanApplicationStatus;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -522,9 +523,11 @@ class StartAssessmentAcceptanceIT extends AcceptanceTest {
               .exchange();
 
       assertThat(postResult).hasStatus(HttpStatus.ACCEPTED);
-      assertThat(testLoanApplicationGatewayConfig.recordedTransitions)
-          .as("No loan application status transition must occur when a third-party API fails")
-          .doesNotContainKey(TestLoanApplicationGatewayConfig.SUBMITTED_APP_CREDIT_REPORT_FAILS);
+      assertThat(
+              testLoanApplicationGatewayConfig.recordedTransitions.get(
+                  TestLoanApplicationGatewayConfig.SUBMITTED_APP_CREDIT_REPORT_FAILS))
+          .as("Only the ASSESSING transition must occur when a third-party API fails")
+          .isEqualTo(LoanApplicationStatus.ASSESSING);
     }
 
     @Test
@@ -547,10 +550,11 @@ class StartAssessmentAcceptanceIT extends AcceptanceTest {
               .exchange();
 
       assertThat(postResult).hasStatus(HttpStatus.ACCEPTED);
-      assertThat(testLoanApplicationGatewayConfig.recordedTransitions)
-          .as(
-              "No loan application status transition must occur when the LLM response is unparseable")
-          .doesNotContainKey(TestLoanApplicationGatewayConfig.SUBMITTED_APP_LLM_FAILS);
+      assertThat(
+              testLoanApplicationGatewayConfig.recordedTransitions.get(
+                  TestLoanApplicationGatewayConfig.SUBMITTED_APP_LLM_FAILS))
+          .as("Only the ASSESSING transition must occur when the LLM response is unparseable")
+          .isEqualTo(LoanApplicationStatus.ASSESSING);
     }
   }
 

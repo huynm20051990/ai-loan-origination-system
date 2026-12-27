@@ -24,11 +24,13 @@ import tools.jackson.databind.ObjectMapper;
 public class LlmGatewayAdapter implements LlmGatewayPort {
 
   private final RestClient llmClient;
+  private final String model;
   private final ObjectMapper objectMapper = new ObjectMapper();
 
   /** Creates the adapter with a pre-configured RestClient pointing at the LLM API base URL. */
-  public LlmGatewayAdapter(RestClient llmClient) {
+  public LlmGatewayAdapter(RestClient llmClient, String model) {
     this.llmClient = llmClient;
+    this.model = model;
   }
 
   @Override
@@ -42,15 +44,26 @@ public class LlmGatewayAdapter implements LlmGatewayPort {
         Objects.requireNonNull(
             llmClient
                 .post()
-                .uri("/v1/chat/completions")
+                .uri("chat/completions")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(new ChatCompletionRequest(List.of(new Message("user", prompt))))
+                .body(new ChatCompletionRequest(model, List.of(new Message("user", prompt))))
                 .retrieve()
                 .body(ChatCompletionResponse.class),
             "LLM API returned an empty response body");
-    String content = response.choices().get(0).message().content();
+    String raw = response.choices().get(0).message().content();
+    String content = extractJson(raw);
     LlmDecisionJson decision = objectMapper.readValue(content, LlmDecisionJson.class);
     return new LlmDecision(decision.eligible(), decision.reason());
+  }
+
+  /** Strips markdown code fences and returns the first JSON object found in the text. */
+  private String extractJson(String text) {
+    int start = text.indexOf('{');
+    int end = text.lastIndexOf('}');
+    if (start == -1 || end == -1 || end < start) {
+      return text;
+    }
+    return text.substring(start, end + 1);
   }
 
   private String buildPrompt(
@@ -95,7 +108,7 @@ public class LlmGatewayAdapter implements LlmGatewayPort {
   }
 
   /** OpenAI-compatible chat completion request. */
-  record ChatCompletionRequest(List<Message> messages) {}
+  record ChatCompletionRequest(String model, List<Message> messages) {}
 
   /** A single message in the conversation. */
   record Message(String role, String content) {}

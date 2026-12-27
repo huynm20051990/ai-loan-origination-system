@@ -99,12 +99,14 @@ class GatewayConfig {
   @Bean
   @ConditionalOnMissingBean(LlmGatewayPort.class)
   LlmGatewayPort llmGatewayPort(
-      @Value("${llm.base-url}") String baseUrl, @Value("${llm.api-key}") String apiKey) {
+      @Value("${llm.base-url}") String baseUrl,
+      @Value("${llm.api-key}") String apiKey,
+      @Value("${llm.model}") String model) {
     RestClient restClient =
         RestClient.builder()
-            .baseUrl(baseUrl)
+            .baseUrl(baseUrl.endsWith("/") ? baseUrl : baseUrl + "/")
             .defaultHeader("Authorization", "Bearer " + apiKey)
             .build();
-    return new LlmGatewayAdapter(restClient);
+    return new LlmGatewayAdapter(restClient, model);
   }
 }
