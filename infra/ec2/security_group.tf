@@ -1,6 +1,6 @@
 resource "aws_security_group" "app" {
   name        = "${var.app_name}-sg"
-  description = "Allow SSH, HTTP and app ports"
+  description = "Security group for loan origination services"
 
   # SSH
   ingress {
