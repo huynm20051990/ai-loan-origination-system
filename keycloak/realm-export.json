@@ -58,13 +58,17 @@
         "http://localhost:3000/*",
         "http://localhost:4200/*",
         "http://172.22.165.254:4200/*",
-        "http://16.178.187.176:4200/*"
+        "http://16.178.187.176:4200/*",
+        "https://aihomefund.com/*",
+        "https://www.aihomefund.com/*"
       ],
       "webOrigins": [
         "http://localhost:3000",
         "http://localhost:4200",
         "http://172.22.165.254:4200",
-        "http://16.178.187.176:4200"
+        "http://16.178.187.176:4200",
+        "https://aihomefund.com",
+        "https://www.aihomefund.com"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256"
