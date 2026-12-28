@@ -57,12 +57,14 @@
       "redirectUris": [
         "http://localhost:3000/*",
         "http://localhost:4200/*",
-        "http://172.22.165.254:4200/*"
+        "http://172.22.165.254:4200/*",
+        "http://16.178.187.176:4200/*"
       ],
       "webOrigins": [
         "http://localhost:3000",
         "http://localhost:4200",
-        "http://172.22.165.254:4200"
+        "http://172.22.165.254:4200",
+        "http://16.178.187.176:4200"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256"
