@@ -20,7 +20,7 @@ spring.datasource:
 
 spring.datasource.hikari:
   initializationFailTimeout: 60000
-  maximum-pool-size: 10
+  maximum-pool-size: 5
 
 loan-application-service.base-url: http://localhost:7005
 loan-application-service.service-account.keycloak-token-url: http://localhost:8080/realms/loan-origination/protocol/openid-connect/token

@@ -20,7 +20,7 @@ spring.datasource:
 
 spring.datasource.hikari:
   initializationFailTimeout: 60000
-  maximum-pool-size: 10
+  maximum-pool-size: 5
 
 services.property.base-url: http://localhost:7004
 
