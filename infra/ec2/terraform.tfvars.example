@@ -2,7 +2,7 @@
 # NEVER commit terraform.tfvars — it contains secrets
 
 aws_region    = "ap-southeast-1"
-instance_type = "t3.medium"
+instance_type = "m7i-flex.large"
 repo_branch   = "main"
 
 # Database
