@@ -1,9 +1,9 @@
-const host = window.location.hostname;
+const origin = window.location.origin;
 
 export const environment = {
   production: true,
-  apiGatewayUrl: `http://${host}:8081`,
-  keycloakUrl: `http://${host}:8080`,
+  apiGatewayUrl: origin,
+  keycloakUrl: `${origin}/auth`,
   keycloakRealm: 'loan-origination',
   keycloakClientId: 'loan-origination-ui',
 };
