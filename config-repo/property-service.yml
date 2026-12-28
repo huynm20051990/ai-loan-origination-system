@@ -21,7 +21,7 @@ spring.datasource:
 
 spring.datasource.hikari:
   initializationFailTimeout: 60000
-  maximum-pool-size: 10
+  maximum-pool-size: 5
 
 # --- ADDED DB CONFIGURATION END ---
 
