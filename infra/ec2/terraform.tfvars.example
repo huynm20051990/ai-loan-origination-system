@@ -1,0 +1,24 @@
+# Copy this file to terraform.tfvars and fill in the values
+# NEVER commit terraform.tfvars — it contains secrets
+
+aws_region    = "ap-southeast-1"
+instance_type = "t3.medium"
+repo_branch   = "main"
+
+# Database
+postgres_db  = "loandb"
+postgres_usr = "loanuser"
+postgres_pwd = "CHANGE_ME"
+
+# Keycloak
+kc_admin_usr    = "admin"
+kc_admin_pwd    = "CHANGE_ME"
+kc_keycloak_db  = "keycloakdb"
+kc_keycloak_usr = "keycloakuser"
+kc_keycloak_pwd = "CHANGE_ME"
+
+# Secrets
+gemini_api_key          = "CHANGE_ME"
+assessment_sa_client_id = "assessment-service"
+assessment_sa_username  = "CHANGE_ME"
+assessment_sa_password  = "CHANGE_ME"
