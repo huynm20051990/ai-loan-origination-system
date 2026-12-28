@@ -392,6 +392,7 @@ export class LoanApplicationListComponent implements OnInit, OnDestroy {
   readonly applications$ = this.loanApplicationService.applications$;
 
   startingIds = new Set<string>();
+  assessmentStartedIds = new Set<string>();
   pollingIds = new Set<string>();
   assessmentMap = new Map<string, AssessmentResponse>();
   propertyPopup: { loading: boolean; property: PropertyResponse | null; error: boolean } | null = null;
@@ -464,7 +465,7 @@ export class LoanApplicationListComponent implements OnInit, OnDestroy {
   }
 
   canStartAssessment(app: LoanApplicationResponse): boolean {
-    return app.status.value === 'SUBMITTED';
+    return app.status.value === 'SUBMITTED' && !this.assessmentStartedIds.has(app.id) && !this.startingIds.has(app.id);
   }
 
   cancelApplication(app: LoanApplicationResponse): void {
@@ -486,6 +487,7 @@ export class LoanApplicationListComponent implements OnInit, OnDestroy {
     this.assessmentService.startAssessment(app.id).subscribe({
       next: (assessment) => {
         this.startingIds.delete(app.id);
+        this.assessmentStartedIds.add(app.id);
         this.assessmentMap.set(app.id, assessment);
         this.pollAssessment(app.id, assessment.id);
         this.cdr.markForCheck();

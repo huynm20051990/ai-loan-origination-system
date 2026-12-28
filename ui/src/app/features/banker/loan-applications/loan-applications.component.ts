@@ -1,22 +1,14 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { BehaviorSubject } from 'rxjs';
 import { LoanApplicationService } from '../../../core/services/loan-application.service';
-import { LoanApplicationResponse, PagedResponse } from '../../../core/models/loan-application.models';
+import { LoanApplicationResponse } from '../../../core/models/loan-application.models';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import {
   LoanApplicationDetailDialogComponent,
   LoanApplicationDialogData,
 } from '../loan-application-detail-dialog/loan-application-detail-dialog.component';
-
-type FilterTab = 'ALL' | 'PENDING_APPROVAL' | 'APPROVED' | 'DENIED';
-
-interface TabConfig {
-  label: string;
-  value: FilterTab;
-}
 
 @Component({
   selector: 'app-loan-applications',
@@ -24,60 +16,28 @@ interface TabConfig {
   imports: [CommonModule, MatIconModule, MatDialogModule, StatusBadgeComponent],
   template: `
     <div>
-      <!-- Stats row -->
-      <div class="grid grid-cols-3 gap-4 mb-6">
-        <div class="rounded-xl px-5 py-4 cursor-pointer stat-card"
-             style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06);"
-             (click)="setFilter('PENDING_APPROVAL')">
-          <div class="flex items-center gap-2 mb-2">
-            <div class="w-7 h-7 rounded-lg flex items-center justify-center"
-                 style="background: rgba(124,58,237,0.1);">
-              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #7C3AED;">pending</mat-icon>
-            </div>
-            <p class="text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF;">Pending</p>
-          </div>
-          <p class="text-2xl font-bold" style="color: #0F2044;">{{ pendingCount }}</p>
-        </div>
-        <div class="rounded-xl px-5 py-4 cursor-pointer stat-card"
-             style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06);"
-             (click)="setFilter('APPROVED')">
-          <div class="flex items-center gap-2 mb-2">
-            <div class="w-7 h-7 rounded-lg flex items-center justify-center"
-                 style="background: rgba(5,150,105,0.1);">
-              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #059669;">check_circle</mat-icon>
-            </div>
-            <p class="text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF;">Approved</p>
-          </div>
-          <p class="text-2xl font-bold" style="color: #0F2044;">{{ approvedCount }}</p>
-        </div>
-        <div class="rounded-xl px-5 py-4 cursor-pointer stat-card"
-             style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06);"
-             (click)="setFilter('DENIED')">
-          <div class="flex items-center gap-2 mb-2">
-            <div class="w-7 h-7 rounded-lg flex items-center justify-center"
-                 style="background: rgba(239,68,68,0.1);">
-              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #EF4444;">cancel</mat-icon>
-            </div>
-            <p class="text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF;">Denied</p>
-          </div>
-          <p class="text-2xl font-bold" style="color: #0F2044;">{{ deniedCount }}</p>
-        </div>
-      </div>
-
       <!-- Table card -->
       <div class="rounded-2xl overflow-hidden"
            style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
 
-        <!-- Filter tabs -->
-        <div class="flex items-center gap-1 px-4 pt-4 pb-3" style="border-bottom: 1px solid #F3F4F6;">
-          @for (tab of tabs; track tab.value) {
-            <button class="filter-tab px-4 py-1.5 rounded-lg text-sm font-medium cursor-pointer"
-                    [class.tab-active]="activeFilter === tab.value"
-                    style="border: none; transition: all 0.15s;"
-                    (click)="setFilter(tab.value)">
-              {{ tab.label }}
-            </button>
-          }
+        <!-- Toolbar -->
+        <div class="flex items-center gap-3 px-4 pt-4 pb-3" style="border-bottom: 1px solid #F3F4F6;">
+          <p class="text-sm font-semibold" style="color: #111827;">
+            All Applications
+            @if (totalElements > 0) {
+              <span class="ml-2 px-2 py-0.5 rounded-full text-xs font-medium"
+                    style="background: #F3F4F6; color: #6B7280;">{{ totalElements }}</span>
+            }
+          </p>
+          <div class="flex items-center gap-2">
+            <span class="text-xs" style="color: #9CA3AF;">Per page</span>
+            <select (change)="onPageSizeChange($event)"
+                    style="padding: 4px 8px; border-radius: 8px; border: 1px solid #E5E7EB; background: #F9FAFB; color: #374151; font-size: 12px; cursor: pointer; outline: none;">
+              @for (size of pageSizeOptions; track size) {
+                <option [value]="size" [selected]="size === pageSize">{{ size }}</option>
+              }
+            </select>
+          </div>
         </div>
 
         <!-- Empty state -->
@@ -88,9 +48,7 @@ interface TabConfig {
               <mat-icon style="font-size: 24px; width: 24px; height: 24px; color: #7C3AED;">description</mat-icon>
             </div>
             <p class="text-sm font-semibold" style="color: #374151;">No applications yet</p>
-            <p class="text-xs mt-1" style="color: #9CA3AF;">
-              {{ activeFilter === 'ALL' ? 'No applications in the system yet' : 'No ' + activeFilterLabel.toLowerCase() + ' applications' }}
-            </p>
+            <p class="text-xs mt-1" style="color: #9CA3AF;">No applications in the system yet</p>
           </div>
         }
 
@@ -100,10 +58,10 @@ interface TabConfig {
             <thead>
               <tr style="border-bottom: 1px solid #F3F4F6;">
                 <th class="text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF; width: 140px;">App #</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF; width: 140px;">Status</th>
                 <th class="text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF;">Applicant</th>
                 <th class="text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF; width: 130px;">Loan Amount</th>
                 <th class="text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF; width: 120px;">Submitted</th>
-                <th class="text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF; width: 140px;">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -112,13 +70,13 @@ interface TabConfig {
                     style="border-bottom: 1px solid #F9FAFB;"
                     (click)="openDetail(app)">
                   <td class="px-6 py-4 text-sm font-mono" style="color: #374151;">{{ app.applicationNumber }}</td>
+                  <td class="px-6 py-4"><app-status-badge [status]="app.status" /></td>
                   <td class="px-6 py-4">
                     <p class="text-sm font-medium" style="color: #111827;">{{ app.fullName }}</p>
                     <p class="text-xs mt-0.5" style="color: #9CA3AF;">{{ app.email }}</p>
                   </td>
                   <td class="px-6 py-4 text-sm font-semibold" style="color: #0F2044;">\${{ app.loanAmount | number:'1.0-0' }}</td>
                   <td class="px-6 py-4 text-sm" style="color: #6B7280;">{{ app.createdAt | date:'mediumDate' }}</td>
-                  <td class="px-6 py-4"><app-status-badge [status]="app.status" /></td>
                 </tr>
               }
             </tbody>
@@ -155,72 +113,44 @@ interface TabConfig {
 
     <style>
       .app-row:hover { background-color: rgba(124, 58, 237, 0.03); }
-      .filter-tab { background: transparent; color: #6B7280; }
-      .filter-tab:hover { background: #F9FAFB; color: #111827; }
-      .tab-active { background: rgba(124,58,237,0.08) !important; color: #7C3AED !important; font-weight: 600 !important; }
-      .stat-card:hover { border-color: #C4B5FD !important; box-shadow: 0 2px 8px rgba(124,58,237,0.1) !important; }
     </style>
   `,
 })
 export class LoanApplicationsComponent implements OnInit {
   private readonly loanApplicationService = inject(LoanApplicationService);
   private readonly dialog = inject(MatDialog);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   applications: LoanApplicationResponse[] = [];
-  activeFilter: FilterTab = 'ALL';
   currentPage = 0;
-  pageSize = 20;
+  pageSize = 10;
   totalElements = 0;
   totalPages = 0;
-  pendingCount = 0;
-  approvedCount = 0;
-  deniedCount = 0;
-
-  readonly tabs: TabConfig[] = [
-    { label: 'All', value: 'ALL' },
-    { label: 'Pending', value: 'PENDING_APPROVAL' },
-    { label: 'Approved', value: 'APPROVED' },
-    { label: 'Denied', value: 'DENIED' },
-  ];
-
-  get activeFilterLabel(): string {
-    return this.tabs.find((t) => t.value === this.activeFilter)?.label ?? 'All';
-  }
+  readonly pageSizeOptions = [5, 10, 20, 50];
 
   ngOnInit(): void {
-    this.loadStats();
     this.loadApplications();
   }
 
-  loadStats(): void {
-    const load = (status: string) =>
-      this.loanApplicationService.getLoanApplicationsForBanker(status, 0, 1).subscribe({
-        next: (page) => {
-          if (status === 'PENDING_APPROVAL') this.pendingCount = page.totalElements;
-          if (status === 'APPROVED') this.approvedCount = page.totalElements;
-          if (status === 'DENIED') this.deniedCount = page.totalElements;
-        },
-      });
-    load('PENDING_APPROVAL');
-    load('APPROVED');
-    load('DENIED');
-  }
-
   loadApplications(): void {
-    const status = this.activeFilter === 'ALL' ? null : this.activeFilter;
     this.loanApplicationService
-      .getLoanApplicationsForBanker(status, this.currentPage, this.pageSize)
+      .getLoanApplicationsForBanker(null, this.currentPage, this.pageSize)
       .subscribe({
         next: (page) => {
           this.applications = page.content;
           this.totalElements = page.totalElements;
           this.totalPages = page.totalPages;
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error('[LoanApplications] failed to load', err?.status, err?.message, err);
+          this.cdr.detectChanges();
         },
       });
   }
 
-  setFilter(filter: FilterTab): void {
-    this.activeFilter = filter;
+  onPageSizeChange(event: Event): void {
+    this.pageSize = Number((event.target as HTMLSelectElement).value);
     this.currentPage = 0;
     this.loadApplications();
   }
@@ -239,7 +169,6 @@ export class LoanApplicationsComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe((result) => {
       if (result?.refreshed) {
-        this.loadStats();
         this.loadApplications();
       }
     });

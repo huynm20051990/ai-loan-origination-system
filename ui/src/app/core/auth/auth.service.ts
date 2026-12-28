@@ -23,8 +23,10 @@ export class AuthService {
   });
 
   private static readonly TOKEN_KEY = 'auth_token';
+  private static readonly REFRESH_TOKEN_KEY = 'refresh_token';
 
   private _token: string | null = sessionStorage.getItem(AuthService.TOKEN_KEY);
+  private _refreshToken: string | null = sessionStorage.getItem(AuthService.REFRESH_TOKEN_KEY);
   private _ropcMode = false;
 
   readonly token$ = new BehaviorSubject<string | null>(this._token);
@@ -56,8 +58,12 @@ export class AuthService {
 
     const data = await response.json();
     this._token = data['access_token'] as string;
+    this._refreshToken = (data['refresh_token'] as string) ?? null;
     this._ropcMode = true;
     sessionStorage.setItem(AuthService.TOKEN_KEY, this._token);
+    if (this._refreshToken) {
+      sessionStorage.setItem(AuthService.REFRESH_TOKEN_KEY, this._refreshToken);
+    }
     this.token$.next(this._token);
   }
 
@@ -92,9 +98,46 @@ export class AuthService {
     return this._token;
   }
 
+  isTokenExpired(): boolean {
+    const payload = this.parseToken();
+    if (!payload?.exp) return false;
+    return Date.now() / 1000 > payload.exp - 30;
+  }
+
+  async refreshAccessToken(): Promise<void> {
+    if (!this._refreshToken) throw new Error('No refresh token');
+
+    const params = new URLSearchParams();
+    params.set('grant_type', 'refresh_token');
+    params.set('client_id', environment.keycloakClientId);
+    params.set('refresh_token', this._refreshToken);
+
+    const response = await fetch(
+      `${environment.keycloakUrl}/realms/${environment.keycloakRealm}/protocol/openid-connect/token`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString(),
+      }
+    );
+
+    if (!response.ok) throw new Error('Token refresh failed');
+
+    const data = await response.json();
+    this._token = data['access_token'] as string;
+    this._refreshToken = (data['refresh_token'] as string) ?? this._refreshToken;
+    sessionStorage.setItem(AuthService.TOKEN_KEY, this._token);
+    if (this._refreshToken) {
+      sessionStorage.setItem(AuthService.REFRESH_TOKEN_KEY, this._refreshToken);
+    }
+    this.token$.next(this._token);
+  }
+
   logout(): void {
     this._token = null;
+    this._refreshToken = null;
     sessionStorage.removeItem(AuthService.TOKEN_KEY);
+    sessionStorage.removeItem(AuthService.REFRESH_TOKEN_KEY);
     this.token$.next(null);
     if (!this._ropcMode) {
       this.keycloak.logout({ redirectUri: window.location.origin + '/login' });

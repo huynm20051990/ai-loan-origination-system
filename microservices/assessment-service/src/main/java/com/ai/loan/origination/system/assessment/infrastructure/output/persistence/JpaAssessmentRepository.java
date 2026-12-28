@@ -61,7 +61,9 @@ class JpaAssessmentRepository implements AssessmentRepositoryPort {
 
   @Override
   public Optional<Assessment> findByLoanApplicationId(UUID loanApplicationId) {
-    return repository.findByLoanApplicationId(loanApplicationId).map(this::toDomain);
+    return repository
+        .findFirstByLoanApplicationIdOrderByCreatedAtDesc(loanApplicationId)
+        .map(this::toDomain);
   }
 
   private Assessment toDomain(AssessmentJpaEntity e) {

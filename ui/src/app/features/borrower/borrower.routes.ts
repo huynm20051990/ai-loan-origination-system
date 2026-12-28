@@ -28,13 +28,6 @@ export const BORROWER_ROUTES: Routes = [
             (m) => m.LoanApplicationListComponent
           ),
       },
-      {
-        path: 'applications/:id',
-        loadComponent: () =>
-          import('./loan-application-detail/loan-application-detail.component').then(
-            (m) => m.LoanApplicationDetailComponent
-          ),
-      },
     ],
   },
 ];

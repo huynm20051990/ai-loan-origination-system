@@ -210,7 +210,7 @@ export class LoanApplicationFormComponent implements OnInit {
       .subscribe({
         next: (app) => {
           this.snackBar.open('Application submitted successfully!', 'Close', { duration: 3000 });
-          this.router.navigate(['/borrower/applications', app.id]);
+          this.router.navigate(['/borrower/applications']);
         },
         error: () => {
           this.snackBar.open('Failed to submit application', 'Close', { duration: 3000 });

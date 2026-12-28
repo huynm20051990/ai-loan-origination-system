@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 /** Spring Data JPA repository for {@link AssessmentJpaEntity}. */
 interface SpringDataAssessmentRepository extends JpaRepository<AssessmentJpaEntity, UUID> {
 
-  /** Returns the assessment entity associated with the given loan application ID. */
-  Optional<AssessmentJpaEntity> findByLoanApplicationId(UUID loanApplicationId);
+  /** Returns the most recent assessment entity associated with the given loan application ID. */
+  Optional<AssessmentJpaEntity> findFirstByLoanApplicationIdOrderByCreatedAtDesc(
+      UUID loanApplicationId);
 }

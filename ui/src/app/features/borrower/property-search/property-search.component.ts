@@ -752,7 +752,7 @@ export class PropertySearchComponent implements OnInit {
       .pipe(takeUntilDestroyed())
       .subscribe((unavailable) => {
         this.searchUnavailable = unavailable;
-        this.cdr.detectChanges();
+        this.cdr.markForCheck();
       });
   }
 
@@ -857,7 +857,7 @@ export class PropertySearchComponent implements OnInit {
           this.applySubmitting.set(false);
           this.closeApplyModal();
           this.snackBar.open('Application submitted successfully!', 'Close', { duration: 3000 });
-          this.router.navigate(['/borrower/applications', app.id], { state: { application: app } });
+          this.router.navigate(['/borrower/applications']);
         },
         error: (err) => {
           this.applySubmitting.set(false);
