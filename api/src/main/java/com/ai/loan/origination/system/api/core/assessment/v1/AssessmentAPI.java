@@ -25,4 +25,9 @@ public interface AssessmentAPI {
   @GetMapping("/{assessmentId}")
   @ResponseStatus(HttpStatus.OK)
   AssessmentResponse getAssessment(@PathVariable UUID assessmentId);
+
+  /** Retrieve an assessment by its associated loan application id. */
+  @GetMapping("/by-application/{loanApplicationId}")
+  @ResponseStatus(HttpStatus.OK)
+  AssessmentResponse getAssessmentByApplication(@PathVariable UUID loanApplicationId);
 }

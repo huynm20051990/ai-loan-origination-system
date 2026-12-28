@@ -17,4 +17,12 @@ public interface AssessmentRepositoryPort {
    * @return an {@link Optional} containing the assessment, or empty if not found
    */
   Optional<Assessment> findById(UUID assessmentId);
+
+  /**
+   * Finds an assessment by the loan application it belongs to.
+   *
+   * @param loanApplicationId the loan application ID to look up
+   * @return an {@link Optional} containing the assessment, or empty if not found
+   */
+  Optional<Assessment> findByLoanApplicationId(UUID loanApplicationId);
 }

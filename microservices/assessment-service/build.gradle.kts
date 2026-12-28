@@ -41,6 +41,8 @@ tasks.withType<Test> {
 	useJUnitPlatform()
 }
 
+tasks.named<Jar>("jar") { enabled = false }
+
 val jacocoExclusions = listOf(
 	// Spring Boot entry-point — not meaningful to test
 	"**/AssessmentApplication.class",

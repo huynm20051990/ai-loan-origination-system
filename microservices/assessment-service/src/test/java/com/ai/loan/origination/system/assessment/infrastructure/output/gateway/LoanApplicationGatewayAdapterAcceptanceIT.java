@@ -53,7 +53,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
   @Nested
   @DisplayName(
       "Must retrieve the application snapshot"
-          + " by calling GET /api/v1/loan-applications/{id} exactly once")
+          + " by calling GET /api/v1/loan-applications/banker/{id} exactly once")
   class MustRetrieveApplicationSnapshot {
 
     private static final String RESPONSE_BODY =
@@ -79,7 +79,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
             + " — the adapter maps all fields into a single LoanApplicationData in one HTTP call")
     void returns200MapsAllFields() {
       server
-          .expect(requestTo(BASE_URL + "/api/v1/loan-applications/" + LOAN_APP_ID))
+          .expect(requestTo(BASE_URL + "/api/v1/loan-applications/banker/" + LOAN_APP_ID))
           .andRespond(withSuccess(RESPONSE_BODY, MediaType.APPLICATION_JSON));
 
       LoanApplicationData data = adapter.getLoanApplication(LOAN_APP_ID);
@@ -98,7 +98,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
             + " — the adapter throws ResourceNotFoundException")
     void returns404ThrowsResourceNotFoundException() {
       server
-          .expect(requestTo(BASE_URL + "/api/v1/loan-applications/" + UNKNOWN_ID))
+          .expect(requestTo(BASE_URL + "/api/v1/loan-applications/banker/" + UNKNOWN_ID))
           .andRespond(withStatus(HttpStatus.NOT_FOUND));
 
       assertThatThrownBy(() -> adapter.getLoanApplication(UNKNOWN_ID))
@@ -133,7 +133,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
               .formatted(apiValue);
 
       server
-          .expect(requestTo(BASE_URL + "/api/v1/loan-applications/" + LOAN_APP_ID))
+          .expect(requestTo(BASE_URL + "/api/v1/loan-applications/banker/" + LOAN_APP_ID))
           .andRespond(withSuccess(responseBody, MediaType.APPLICATION_JSON));
 
       LoanApplicationData data = adapter.getLoanApplication(LOAN_APP_ID);
@@ -148,7 +148,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
             + " — the adapter throws IllegalStateException")
     void unknownApiStatusThrowsIllegalStateException() {
       server
-          .expect(requestTo(BASE_URL + "/api/v1/loan-applications/" + LOAN_APP_ID))
+          .expect(requestTo(BASE_URL + "/api/v1/loan-applications/banker/" + LOAN_APP_ID))
           .andRespond(
               withSuccess(
                   """
@@ -247,7 +247,7 @@ class LoanApplicationGatewayAdapterAcceptanceIT {
             + " so the assessment workflow halts and leaves the application in ASSESSING status")
     void connectionTimeoutThrowsRuntimeException() {
       server
-          .expect(requestTo(BASE_URL + "/api/v1/loan-applications/" + LOAN_APP_ID))
+          .expect(requestTo(BASE_URL + "/api/v1/loan-applications/banker/" + LOAN_APP_ID))
           .andRespond(withException(new IOException("Connection timed out")));
 
       assertThatThrownBy(() -> adapter.getLoanApplication(LOAN_APP_ID))

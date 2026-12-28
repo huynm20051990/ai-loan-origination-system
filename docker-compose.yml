@@ -87,7 +87,7 @@ services:
       loan-origination-pg:
         condition: service_healthy
     healthcheck:
-      test: [ "CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080 && echo -e 'GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q UP <&3" ]
+      test: [ "CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP" ]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -145,11 +145,30 @@ services:
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_USR=${POSTGRES_USR}
       - POSTGRES_PWD=${POSTGRES_PWD}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - ASSESSMENT_SA_CLIENT_ID=${ASSESSMENT_SA_CLIENT_ID}
+      - ASSESSMENT_SA_USERNAME=${ASSESSMENT_SA_USERNAME}
+      - ASSESSMENT_SA_PASSWORD=${ASSESSMENT_SA_PASSWORD}
     volumes:
       - $PWD/config-repo:/config-repo
     depends_on:
       loan-origination-pg:
         condition: service_healthy
+
+  ui:
+    build:
+      context: ./ui
+      dockerfile: Dockerfile
+    image: ai-loan-origination-system/ui
+    container_name: ai-loan-origination-system-ui
+    mem_limit: 128m
+    ports:
+      - "4200:80"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      api-gateway:
+        condition: service_started
 
 volumes:
   keycloak-pg-data:

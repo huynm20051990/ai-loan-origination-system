@@ -1,0 +1,33 @@
+import { Routes } from '@angular/router';
+import { ShellComponent } from '../../layout/shell/shell.component';
+
+export const BORROWER_ROUTES: Routes = [
+  {
+    path: '',
+    component: ShellComponent,
+    children: [
+      { path: '', redirectTo: 'search', pathMatch: 'full' },
+      {
+        path: 'search',
+        loadComponent: () =>
+          import('./property-search/property-search.component').then(
+            (m) => m.PropertySearchComponent
+          ),
+      },
+      {
+        path: 'applications/new',
+        loadComponent: () =>
+          import('./loan-application-form/loan-application-form.component').then(
+            (m) => m.LoanApplicationFormComponent
+          ),
+      },
+      {
+        path: 'applications',
+        loadComponent: () =>
+          import('./loan-application-list/loan-application-list.component').then(
+            (m) => m.LoanApplicationListComponent
+          ),
+      },
+    ],
+  },
+];

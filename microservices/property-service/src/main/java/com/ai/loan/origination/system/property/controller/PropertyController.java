@@ -2,6 +2,7 @@ package com.ai.loan.origination.system.property.controller;
 
 import com.ai.loan.origination.system.api.core.property.dto.AddPropertyRequest;
 import com.ai.loan.origination.system.api.core.property.dto.AddressDto;
+import com.ai.loan.origination.system.api.core.property.dto.PageResponse;
 import com.ai.loan.origination.system.api.core.property.dto.PropertyResponse;
 import com.ai.loan.origination.system.api.core.property.dto.UpdatePropertyRequest;
 import com.ai.loan.origination.system.api.core.property.v1.PropertyAPI;
@@ -58,6 +59,17 @@ public class PropertyController implements PropertyAPI {
             request.squareFootage(),
             request.description());
     return toResponse(property);
+  }
+
+  @Override
+  public PageResponse<PropertyResponse> listAllProperties(int page, int size) {
+    var result = service.listAll(page, size);
+    return new PageResponse<>(
+        result.getContent().stream().map(this::toResponse).toList(),
+        result.getNumber(),
+        result.getSize(),
+        result.getTotalElements(),
+        result.getTotalPages());
   }
 
   @Override

@@ -24,9 +24,6 @@ spring.datasource.hikari:
 
 services.property.base-url: http://localhost:7004
 
-# ── OAuth2 Resource Server (JWT validation against Keycloak) ──────────────────
-spring.security.oauth2.resourceserver.jwt.issuer-uri: http://localhost:8080/realms/loan-origination
-
 ---
 spring.config.activate.on-profile: docker
 
@@ -37,6 +34,10 @@ spring.jpa.hibernate.ddl-auto: update
 services.property.base-url: http://property-service:8080
 
 spring.security.oauth2.resourceserver.jwt.jwk-set-uri: http://keycloak:8080/realms/loan-origination/protocol/openid-connect/certs
+
+logging.level.org.springframework.security: DEBUG
+logging.level.org.springframework.web.servlet.DispatcherServlet: DEBUG
+logging.level.org.springframework.web.servlet.mvc.method.annotation: TRACE
 
 ---
 spring.config.activate.on-profile: prod

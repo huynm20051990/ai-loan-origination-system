@@ -52,7 +52,7 @@ class LlmGatewayAdapterAcceptanceIT {
   void setUp() {
     RestClient.Builder llmBuilder = RestClient.builder().baseUrl(LLM_BASE_URL);
     llmServer = MockRestServiceServer.bindTo(llmBuilder).build();
-    adapter = new LlmGatewayAdapter(llmBuilder.build());
+    adapter = new LlmGatewayAdapter(llmBuilder.build(), "test-model");
   }
 
   @Nested
@@ -67,7 +67,7 @@ class LlmGatewayAdapterAcceptanceIT {
             + " — the adapter returns LlmDecision(true, \"All criteria met\")")
     void eligibleDecisionReturnedWhenAllCriteriaMet() {
       llmServer
-          .expect(requestTo(LLM_BASE_URL + "/v1/chat/completions"))
+          .expect(requestTo(LLM_BASE_URL + "/chat/completions"))
           .andExpect(method(HttpMethod.POST))
           .andRespond(
               withSuccess(
@@ -99,7 +99,7 @@ class LlmGatewayAdapterAcceptanceIT {
             + " — the adapter returns LlmDecision(false, \"Debt-to-income ratio exceeds 43% policy limit\")")
     void ineligibleDecisionReturnedWhenDtiExceeded() {
       llmServer
-          .expect(requestTo(LLM_BASE_URL + "/v1/chat/completions"))
+          .expect(requestTo(LLM_BASE_URL + "/chat/completions"))
           .andExpect(method(HttpMethod.POST))
           .andRespond(
               withSuccess(
@@ -137,7 +137,7 @@ class LlmGatewayAdapterAcceptanceIT {
             + " and the application stays in ASSESSING status")
     void plainTextResponseThrowsRuntimeException() {
       llmServer
-          .expect(requestTo(LLM_BASE_URL + "/v1/chat/completions"))
+          .expect(requestTo(LLM_BASE_URL + "/chat/completions"))
           .andExpect(method(HttpMethod.POST))
           .andRespond(
               withSuccess(
@@ -166,7 +166,7 @@ class LlmGatewayAdapterAcceptanceIT {
             + " and the application stays in ASSESSING status")
     void jsonMissingEligibleFieldThrowsRuntimeException() {
       llmServer
-          .expect(requestTo(LLM_BASE_URL + "/v1/chat/completions"))
+          .expect(requestTo(LLM_BASE_URL + "/chat/completions"))
           .andExpect(method(HttpMethod.POST))
           .andRespond(
               withSuccess(
@@ -200,7 +200,7 @@ class LlmGatewayAdapterAcceptanceIT {
             + " — the adapter throws RuntimeException so the assessment workflow halts")
     void llmApiTimeoutThrowsRuntimeException() {
       llmServer
-          .expect(requestTo(LLM_BASE_URL + "/v1/chat/completions"))
+          .expect(requestTo(LLM_BASE_URL + "/chat/completions"))
           .andExpect(method(HttpMethod.POST))
           .andRespond(withException(new IOException("Connection timed out")));
 

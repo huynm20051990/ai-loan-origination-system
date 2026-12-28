@@ -1,6 +1,7 @@
 package com.ai.loan.origination.system.api.core.property.v1;
 
 import com.ai.loan.origination.system.api.core.property.dto.AddPropertyRequest;
+import com.ai.loan.origination.system.api.core.property.dto.PageResponse;
 import com.ai.loan.origination.system.api.core.property.dto.PropertyResponse;
 import com.ai.loan.origination.system.api.core.property.dto.UpdatePropertyRequest;
 import jakarta.validation.Valid;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 /** REST contract for the property resource (v1). */
@@ -30,6 +32,10 @@ public interface PropertyAPI {
       @PathVariable UUID propertyId,
       @RequestHeader("X-Seller-Id") String sellerId,
       @RequestBody @Valid UpdatePropertyRequest request);
+
+  @GetMapping("/properties")
+  PageResponse<PropertyResponse> listAllProperties(
+      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size);
 
   @GetMapping("/properties/{propertyId}")
   PropertyResponse getProperty(@PathVariable UUID propertyId);

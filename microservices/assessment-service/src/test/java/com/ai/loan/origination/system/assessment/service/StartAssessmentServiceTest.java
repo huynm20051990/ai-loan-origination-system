@@ -317,7 +317,9 @@ class StartAssessmentServiceTest {
 
     verify(assessmentRepository)
         .save(argThat(a -> a.status() == AssessmentStatus.FAILED && a.completedAt() != null));
-    verify(gatewayPort, times(0)).transitionApplicationStatus(any(), any(), any());
+    verify(gatewayPort, times(1))
+        .transitionApplicationStatus(appId, LoanApplicationStatus.ASSESSING, null);
+    verify(gatewayPort, times(1)).transitionApplicationStatus(any(), any(), any());
   }
 
   @Test

@@ -49,7 +49,9 @@ class PropertyEntity {
   @Column(precision = 10, scale = 2)
   private BigDecimal squareFootage;
 
+  @Column(columnDefinition = "TEXT")
   private String description;
+
   private Instant createdAt;
 
   @SuppressWarnings("NullAway") // JPA requires a no-arg constructor; fields are set by the ORM
