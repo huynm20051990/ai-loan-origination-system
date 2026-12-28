@@ -1,0 +1,58 @@
+HELP.md
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+.claude/
+CLAUDE.md
+
+### Secrets ###
+.env
+infra/terraform.tfvars
+
+### Pre-existing project scaffolding (not yet committed) ###
+# database/     — DB init scripts (e.g. SQL seed files for local dev)
+# docs/research/ — AWS deployment plans and research notes
+# infra/        — Terraform infrastructure definitions (ALB, ECS, ECR, VPC, etc.)
+# microservices/property-service/SERVICE.md — service metadata (architecture type, port, base package)
+database/
+docs/research/
+microservices/property-service/SERVICE.md
+
+quality-report.md
+infra/terraform.tfvars
+infra/ec2/terraform.tfvars
+infra/ec2/*.pem
