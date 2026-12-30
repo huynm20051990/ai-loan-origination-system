@@ -76,7 +76,7 @@ create_property() {
 # Decode the JWT payload (second segment) and extract a claim.
 get_claim() {
   local token="$1" claim="$2"
-  echo "$token" | cut -d. -f2 | base64 -d 2>/dev/null | jq -r ".$claim"
+  echo "$token" | cut -d. -f2 | tr '_-' '/+' | base64 -di 2>/dev/null | jq -r ".$claim"
 }
 
 # ── Main ───────────────────────────────────────────────────────────────────────
@@ -86,7 +86,7 @@ if [[ -z "$SELLER_TOKEN" || "$SELLER_TOKEN" == "null" ]]; then
   echo "ERROR: Failed to obtain token. Is Keycloak running at ${KEYCLOAK_URL}?"
   exit 1
 fi
-SELLER_ID=$(get_claim "$SELLER_TOKEN" "sub")
+SELLER_ID=$(get_claim "$SELLER_TOKEN" "sub") || true
 echo "    Token obtained. Seller ID (sub): ${SELLER_ID}"
 
 echo ""

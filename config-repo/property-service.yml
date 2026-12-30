@@ -75,3 +75,5 @@ spring.datasource:
   password: ${SPRING_DATASOURCE_PASSWORD}
   driver-class-name: org.postgresql.Driver
 spring.jpa.hibernate.ddl-auto: validate
+
+spring.security.oauth2.resourceserver.jwt.jwk-set-uri: http://keycloak:8080/realms/loan-origination/protocol/openid-connect/certs
