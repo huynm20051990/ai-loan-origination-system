@@ -110,7 +110,7 @@ interface RoleCard {
 
         <!-- Footer -->
         <p class="text-center text-xs mt-6" style="color: #9CA3AF;">
-          HomeFund &copy; 2026 &nbsp;·&nbsp; All rights reserved
+          HomeFund &copy; 2027 &nbsp;·&nbsp; All rights reserved
         </p>
 
       </div>

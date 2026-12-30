@@ -52,10 +52,8 @@ spring:
           globalcors:
             corsConfigurations:
               '[/**]':
-                allowedOrigins:
-                  - "http://localhost:4200"
-                  - "http://localhost:3000"
-                  - "http://172.22.165.254:4200"
+                allowedOriginPatterns:
+                  - "*"
                 allowedMethods: "*"
                 allowedHeaders: "*"
                 allowCredentials: true
