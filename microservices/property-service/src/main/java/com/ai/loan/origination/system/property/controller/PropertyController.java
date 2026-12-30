@@ -97,6 +97,7 @@ public class PropertyController implements PropertyAPI {
               Property p = result.property();
               return new SemanticSearchResultResponse(
                   p.propertyId(),
+                  p.sellerId(),
                   new AddressDto(
                       p.address().street(),
                       p.address().city(),
@@ -105,9 +106,14 @@ public class PropertyController implements PropertyAPI {
                       p.address().country()),
                   p.propertyType(),
                   p.usage(),
+                  p.ownershipStatus(),
+                  p.yearBuilt(),
                   p.askingPrice(),
                   p.bedrooms(),
                   p.bathrooms(),
+                  p.squareFootage(),
+                  p.description(),
+                  p.createdAt(),
                   result.relevanceScore());
             })
         .toList();

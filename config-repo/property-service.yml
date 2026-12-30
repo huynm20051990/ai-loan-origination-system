@@ -29,16 +29,17 @@ spring.datasource.hikari:
 spring:
   ai:
     model:
+      chat: google-genai
       embedding:
         text: google-genai
     google:
       genai:
+        api-key: ${GEMINI_API_KEY}
         embedding:
           api-key: ${GEMINI_API_KEY}
           text:
-            options:
-              model: gemini-embedding-001
-              dimensions: 768
+            model: gemini-embedding-001
+            dimensions: 768
     vectorstore:
       pgvector:
         table-name: property_embeddings
@@ -56,6 +57,9 @@ spring.datasource.url: jdbc:postgresql://loan-origination-pg:5432/${POSTGRES_DB}
 spring.jpa.hibernate.ddl-auto: update
 
 spring.security.oauth2.resourceserver.jwt.jwk-set-uri: http://keycloak:8080/realms/loan-origination/protocol/openid-connect/certs
+
+spring.ai.google.genai.api-key: ${GEMINI_API_KEY}
+spring.ai.google.genai.embedding.api-key: ${GEMINI_API_KEY}
 
 management.endpoint.health.show-details: always
 management.health.db.enabled: true

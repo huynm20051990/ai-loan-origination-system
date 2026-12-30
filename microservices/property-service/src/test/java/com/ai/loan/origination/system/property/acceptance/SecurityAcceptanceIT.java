@@ -32,7 +32,11 @@ import org.testcontainers.containers.PostgreSQLContainer;
     properties =
         "spring.autoconfigure.exclude="
             + "org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration,"
-            + "org.springframework.ai.model.google.genai.autoconfigure.chat.GoogleGenAiChatAutoConfiguration")
+            + "org.springframework.ai.model.google.genai.autoconfigure.chat.GoogleGenAiChatAutoConfiguration,"
+            + "org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration,"
+            + "org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiTextEmbeddingAutoConfiguration,"
+            + "org.springframework.ai.model.google.genai.autoconfigure.image.GoogleGenAiImageAutoConfiguration,"
+            + "org.springframework.ai.model.google.genai.autoconfigure.image.GoogleGenAiImageConnectionAutoConfiguration")
 @AutoConfigureMockMvc
 @DisplayName("Property Service Security")
 class SecurityAcceptanceIT {

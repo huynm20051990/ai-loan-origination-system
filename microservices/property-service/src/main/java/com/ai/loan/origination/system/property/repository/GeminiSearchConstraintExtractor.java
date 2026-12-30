@@ -9,17 +9,13 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.chat.prompt.PromptTemplate;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.core.io.Resource;
-import org.springframework.stereotype.Component;
 
 /**
- * Extracts structured search constraints from a natural language query using Gemini. Active only
- * when a {@link ChatModel} bean is present in the application context.
+ * Extracts structured search constraints from a natural language query using Gemini. Registered as
+ * a bean only when a {@link ChatModel} bean is present in the application context — see {@link
+ * SearchConstraintConfig}.
  */
-@Component
-@ConditionalOnBean(ChatModel.class)
 public class GeminiSearchConstraintExtractor implements SearchConstraintExtractor {
 
   private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -27,9 +23,8 @@ public class GeminiSearchConstraintExtractor implements SearchConstraintExtracto
   private final ChatModel chatModel;
   private final PromptTemplate promptTemplate;
 
-  public GeminiSearchConstraintExtractor(
-      ChatModel chatModel,
-      @Value("file:agentic/prompts/search-constraint-extractor.st") Resource promptResource) {
+  /** Constructs the extractor with the given chat model and prompt template resource. */
+  public GeminiSearchConstraintExtractor(ChatModel chatModel, Resource promptResource) {
     this.chatModel = chatModel;
     this.promptTemplate = new PromptTemplate(promptResource);
   }

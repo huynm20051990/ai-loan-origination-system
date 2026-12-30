@@ -75,7 +75,7 @@ services:
       context: .
       dockerfile: microservices/property-service/Dockerfile
     image: ai-loan-origination-system/property-service
-    mem_limit: 384m
+    mem_limit: 512m
     container_name: ai-loan-origination-system-property-service
     environment:
       - SPRING_PROFILES_ACTIVE=docker
@@ -83,7 +83,8 @@ services:
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_USR=${POSTGRES_USR}
       - POSTGRES_PWD=${POSTGRES_PWD}
-      - JAVA_TOOL_OPTIONS=-Xms48m -Xmx192m -XX:MaxMetaspaceSize=112m
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - JAVA_TOOL_OPTIONS=-Xms48m -Xmx256m -XX:MaxMetaspaceSize=160m
     volumes:
       - $PWD/config-repo:/config-repo
     depends_on:
@@ -132,6 +133,7 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PWD}
     volumes:
       - ./database/init:/docker-entrypoint-initdb.d
+      - loan-origination-pg-data:/var/lib/postgresql/data
     ports:
       - "5433:5432"
     healthcheck:
@@ -178,3 +180,4 @@ services:
 
 volumes:
   keycloak-pg-data:
+  loan-origination-pg-data:

@@ -739,10 +739,11 @@ export class PropertySearchComponent implements OnInit {
   });
 
   readonly exampleQueries = [
-    '3-bed family home under $500k',
-    'Condo near downtown',
-    'Investment property with 2+ units',
-    'Single family, free and clear',
+    'House with more than 2 bedrooms over $500k in Austin',
+    'Affordable condo under $600k in Miami',
+    'Multi-family investment with rental income',
+    'Mountain home near ski resort with fireplace',
+    'Urban condo for young professionals in Seattle',
   ];
 
   searchForm = this.fb.group({ query: [''], size: [10] });
