@@ -11,13 +11,17 @@ import com.ai.loan.origination.system.api.core.property.dto.PropertyType;
 import com.ai.loan.origination.system.api.core.property.dto.PropertyUsage;
 import com.ai.loan.origination.system.property.model.Address;
 import com.ai.loan.origination.system.property.model.Property;
+import com.ai.loan.origination.system.property.model.SearchConstraints;
+import com.ai.loan.origination.system.property.model.SemanticSearchResult;
 import com.ai.loan.origination.system.property.repository.PropertyStore;
+import com.ai.loan.origination.system.property.repository.SearchConstraintExtractor;
 import com.ai.loan.origination.system.util.exception.ForbiddenException;
 import com.ai.loan.origination.system.util.exception.InvalidInputException;
 import com.ai.loan.origination.system.util.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,12 +31,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.VectorStore;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("Property service")
 class PropertyServiceTest {
 
   @Mock private PropertyStore store;
+  @Mock private VectorStore vectorStore;
+  @Mock private SearchConstraintExtractor constraintExtractor;
 
   private PropertyService service;
 
@@ -41,7 +53,7 @@ class PropertyServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new PropertyService(store);
+    service = new PropertyService(store, vectorStore, constraintExtractor);
   }
 
   @Nested
@@ -73,6 +85,39 @@ class PropertyServiceTest {
       callAdd(1998);
 
       verify(store).save(any(Property.class));
+    }
+  }
+
+  @Nested
+  @DisplayName("Must index the property in the vector store when a seller adds a new property")
+  class MustIndexPropertyInVectorStoreOnAdd {
+
+    @Test
+    @DisplayName("The one where add indexes the saved property in the vector store")
+    void addIndexesPropertyInVectorStore() {
+      callAdd(1998);
+
+      verify(vectorStore).add(any(List.class));
+    }
+  }
+
+  @Nested
+  @DisplayName("Must re-index the property in the vector store when a seller updates a property")
+  class MustReIndexPropertyWhenSellerUpdates {
+
+    @Test
+    @DisplayName(
+        "The one where a seller changes the asking price from $480,000 to $450,000"
+            + " — the vector store is re-indexed with the updated property")
+    void updateReIndexesPropertyInVectorStore() {
+      UUID propertyId = UUID.randomUUID();
+      given(store.findById(propertyId))
+          .willReturn(Optional.of(existingProperty(propertyId, "seller-s1")));
+
+      callUpdate(
+          propertyId, "seller-s1", 1998, new BigDecimal("450000.00"), "Affordable updated home.");
+
+      verify(vectorStore).add(any(List.class));
     }
   }
 
@@ -244,6 +289,18 @@ class PropertyServiceTest {
 
       verify(store).deleteById(propertyId);
     }
+
+    @Test
+    @DisplayName(
+        "The one where delete is called with a property ID and the vector store receives remove")
+    void deleteRemovesFromVectorStore() {
+      UUID propertyId = UUID.randomUUID();
+      given(store.deleteById(propertyId)).willReturn(true);
+
+      service.delete(propertyId);
+
+      verify(vectorStore).delete(List.of(propertyId.toString()));
+    }
   }
 
   @Nested
@@ -270,6 +327,129 @@ class PropertyServiceTest {
 
       assertThatThrownBy(() -> service.getById(nonExistentId))
           .isInstanceOf(ResourceNotFoundException.class);
+    }
+  }
+
+  @Nested
+  @DisplayName("Must return properties ranked by semantic relevance")
+  class MustReturnPropertiesRankedBySimilarity {
+
+    @BeforeEach
+    void stubDefaultFilter() {
+      given(constraintExtractor.extractConstraints(any()))
+          .willReturn(SearchConstraints.noFilter("any"));
+    }
+
+    @Test
+    @DisplayName(
+        "The one where the vector store returns a matching ID and the service returns that property with a score")
+    void returnsPropertyFromVectorStoreHit() {
+      UUID id = UUID.randomUUID();
+      Property property = austinFamilyHome(id);
+      given(vectorStore.similaritySearch(any(SearchRequest.class))).willReturn(List.of(doc(id)));
+      given(store.findAllByIds(List.of(id))).willReturn(List.of(property));
+
+      List<SemanticSearchResult> results = service.search("family home in Austin", 10);
+
+      assertThat(results).hasSize(1);
+      assertThat(results.get(0).property()).isEqualTo(property);
+      assertThat(results.get(0).relevanceScore()).isGreaterThan(0.0f);
+    }
+
+    @Test
+    @DisplayName(
+        "The one where the vector store returns two properties and the first has a higher"
+            + " relevance score than the second, preserving the vector store's ranking order")
+    void firstResultHasHigherScoreThanSecondAndOrderIsPreserved() {
+      UUID firstId = UUID.randomUUID();
+      UUID secondId = UUID.randomUUID();
+      Property first = austinFamilyHome(firstId);
+      Property second = austinFamilyHome(secondId);
+      given(vectorStore.similaritySearch(any(SearchRequest.class)))
+          .willReturn(List.of(doc(firstId), doc(secondId)));
+      // DB returns in reverse order — service must re-sort to match vector store ranking
+      given(store.findAllByIds(List.of(firstId, secondId))).willReturn(List.of(second, first));
+
+      List<SemanticSearchResult> results = service.search("family home Austin", 2);
+
+      assertThat(results).hasSize(2);
+      assertThat(results.get(0).property()).isEqualTo(first);
+      assertThat(results.get(0).relevanceScore()).isGreaterThan(results.get(1).relevanceScore());
+    }
+
+    @Test
+    @DisplayName(
+        "The one where the vector store returns no matches and the service returns an empty list")
+    void returnsEmptyListWhenNoVectorHits() {
+      given(vectorStore.similaritySearch(any(SearchRequest.class))).willReturn(List.of());
+
+      List<SemanticSearchResult> results = service.search("underwater volcano lair", 10);
+
+      assertThat(results).isEmpty();
+    }
+  }
+
+  @Nested
+  @DisplayName("Must apply extracted constraints as filters")
+  class MustApplyExtractedConstraintsAsFilters {
+
+    @Test
+    @DisplayName(
+        "The one where the constraint extractor throws a RuntimeException — the service falls back"
+            + " to an empty filter and returns the unfiltered vector store results")
+    void extractorThrowsFallsBackToEmptyFilterAndReturnsResults() {
+      UUID id = UUID.randomUUID();
+      Property property = austinFamilyHome(id);
+      given(constraintExtractor.extractConstraints(any()))
+          .willThrow(new RuntimeException("LLM timeout"));
+      given(vectorStore.similaritySearch(any(SearchRequest.class))).willReturn(List.of(doc(id)));
+      given(store.findAllByIds(List.of(id))).willReturn(List.of(property));
+
+      List<SemanticSearchResult> results = service.search("lakefront cabin", 10);
+
+      assertThat(results).hasSize(1);
+      assertThat(results.get(0).property()).isEqualTo(property);
+    }
+
+    @Test
+    @DisplayName(
+        "The one where the LLM returns a syntactically invalid filter expression"
+            + " — the service falls back to pure semantic search with no filter and still returns"
+            + " results")
+    void invalidFilterExpressionFallsBackToPureSemanticSearch() {
+      UUID id = UUID.randomUUID();
+      Property property = austinFamilyHome(id);
+      given(constraintExtractor.extractConstraints(any()))
+          .willReturn(new SearchConstraints("beds >= ", "cozy home")); // malformed expression
+      given(vectorStore.similaritySearch(any(SearchRequest.class))).willReturn(List.of(doc(id)));
+      given(store.findAllByIds(List.of(id))).willReturn(List.of(property));
+
+      List<SemanticSearchResult> results = service.search("cozy home with 2 beds", 10);
+
+      assertThat(results).hasSize(1);
+    }
+
+    @Test
+    @DisplayName(
+        "The one where city=Denver, type=CONDO, minBathrooms=2 are extracted and only the matching property is returned")
+    void filteredByAllThreeConstraintsReturnsOnlyMatchingProperty() {
+      UUID matchId = UUID.randomUUID();
+
+      Property match = property(matchId, "Denver", PropertyType.CONDO, 2);
+
+      given(constraintExtractor.extractConstraints("test query"))
+          .willReturn(
+              new SearchConstraints(
+                  "city == 'Denver' AND propertyType == 'CONDO' AND bathrooms >= 2", "condo"));
+      // Filtering is handled at the vector store level — stub returns only the matching doc
+      given(vectorStore.similaritySearch(any(SearchRequest.class)))
+          .willReturn(List.of(doc(matchId)));
+      given(store.findAllByIds(List.of(matchId))).willReturn(List.of(match));
+
+      List<SemanticSearchResult> results = service.search("test query", 10);
+
+      assertThat(results).hasSize(1);
+      assertThat(results.get(0).property()).isSameAs(match);
     }
   }
 
@@ -320,5 +500,43 @@ class PropertyServiceTest {
         new BigDecimal("1850.00"),
         "Original description.",
         Instant.now());
+  }
+
+  private Property austinFamilyHome(UUID id) {
+    return new Property(
+        id,
+        "seller-001",
+        new Address("42 Oak Drive", "Austin", "TX", "78701", "US"),
+        PropertyType.SINGLE_FAMILY,
+        PropertyUsage.PRIMARY_RESIDENCE,
+        2005,
+        new BigDecimal("475000.00"),
+        OwnershipStatus.FREE_AND_CLEAR,
+        3,
+        2,
+        new BigDecimal("1800.00"),
+        "Bright 3-bedroom family home in a quiet Austin neighbourhood.",
+        Instant.now());
+  }
+
+  private Property property(UUID id, String city, PropertyType type, int bathrooms) {
+    return new Property(
+        id,
+        "seller-001",
+        new Address("1 Main Street", city, "CO", "80201", "US"),
+        type,
+        PropertyUsage.PRIMARY_RESIDENCE,
+        2010,
+        new BigDecimal("400000.00"),
+        OwnershipStatus.FREE_AND_CLEAR,
+        3,
+        bathrooms,
+        new BigDecimal("1500.00"),
+        "Test property in " + city,
+        Instant.now());
+  }
+
+  private static Document doc(UUID id) {
+    return new Document(id.toString(), "stub text", Map.of());
   }
 }

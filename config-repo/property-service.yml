@@ -25,6 +25,29 @@ spring.datasource.hikari:
 
 # --- ADDED DB CONFIGURATION END ---
 
+# --- ADDED AI CONFIGURATION START ---
+spring:
+  ai:
+    model:
+      embedding:
+        text: google-genai
+    google:
+      genai:
+        embedding:
+          api-key: ${GEMINI_API_KEY}
+          text:
+            options:
+              model: gemini-embedding-001
+              dimensions: 768
+    vectorstore:
+      pgvector:
+        table-name: property_embeddings
+        dimensions: 768
+        distance-type: COSINE_DISTANCE
+        index-type: HNSW
+        initialize-schema: true
+# --- ADDED AI CONFIGURATION END ---
+
 ---
 spring.config.activate.on-profile: docker
 

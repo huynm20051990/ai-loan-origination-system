@@ -28,7 +28,11 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * because that base class imports {@link TestSecurityConfig} which bypasses auth. This class
  * manages its own Postgres and Keycloak containers and exercises real JWT validation.
  */
-@SpringBootTest
+@SpringBootTest(
+    properties =
+        "spring.autoconfigure.exclude="
+            + "org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration,"
+            + "org.springframework.ai.model.google.genai.autoconfigure.chat.GoogleGenAiChatAutoConfiguration")
 @AutoConfigureMockMvc
 @DisplayName("Property Service Security")
 class SecurityAcceptanceIT {
@@ -69,6 +73,62 @@ class SecurityAcceptanceIT {
     void unauthenticatedRequestIsRejected() {
       assertThat(mvc.get().uri("/api/v1/sellers/{sellerId}/properties", "any-seller").exchange())
           .hasStatus(401);
+    }
+
+    @Test
+    @DisplayName("The one where a request arrives without a JWT and receives 401 Unauthorized")
+    void unauthenticatedSearchRequestIsRejectedWith401() {
+      assertThat(
+              mvc.post()
+                  .uri("/api/v1/properties/search")
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(
+                      """
+                      { "query": "family home in Austin" }
+                      """)
+                  .exchange())
+          .hasStatus(401);
+    }
+  }
+
+  @Nested
+  @DisplayName("Must restrict access to the BORROWER role only")
+  class MustRestrictAccessToBorrowerRoleOnly {
+
+    @Test
+    @DisplayName("The one where a user with the SELLER role searches and receives 403 Forbidden")
+    void sellerRoleSearchReceives403() {
+      String token = obtainToken("alice-seller", "seller123");
+
+      assertThat(
+              mvc.post()
+                  .uri("/api/v1/properties/search")
+                  .header("Authorization", "Bearer " + token)
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(
+                      """
+                      { "query": "family home in Austin" }
+                      """)
+                  .exchange())
+          .hasStatus(403);
+    }
+
+    @Test
+    @DisplayName("The one where a user with the BANKER role searches and receives 403 Forbidden")
+    void bankerRoleSearchReceives403() {
+      String token = obtainToken("carol-banker", "banker123");
+
+      assertThat(
+              mvc.post()
+                  .uri("/api/v1/properties/search")
+                  .header("Authorization", "Bearer " + token)
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(
+                      """
+                      { "query": "family home in Austin" }
+                      """)
+                  .exchange())
+          .hasStatus(403);
     }
   }
 

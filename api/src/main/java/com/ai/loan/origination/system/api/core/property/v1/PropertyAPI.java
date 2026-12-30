@@ -3,6 +3,8 @@ package com.ai.loan.origination.system.api.core.property.v1;
 import com.ai.loan.origination.system.api.core.property.dto.AddPropertyRequest;
 import com.ai.loan.origination.system.api.core.property.dto.PageResponse;
 import com.ai.loan.origination.system.api.core.property.dto.PropertyResponse;
+import com.ai.loan.origination.system.api.core.property.dto.SemanticSearchRequest;
+import com.ai.loan.origination.system.api.core.property.dto.SemanticSearchResultResponse;
 import com.ai.loan.origination.system.api.core.property.dto.UpdatePropertyRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -46,4 +48,8 @@ public interface PropertyAPI {
   @DeleteMapping("/properties/{propertyId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void deleteProperty(@PathVariable UUID propertyId);
+
+  @PostMapping("/properties/search")
+  List<SemanticSearchResultResponse> searchProperties(
+      @RequestBody @Valid SemanticSearchRequest request);
 }

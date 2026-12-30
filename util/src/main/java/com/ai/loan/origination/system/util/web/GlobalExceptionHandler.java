@@ -159,4 +159,15 @@ public class GlobalExceptionHandler {
     return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
         .body(new ErrorResponse(503, "Service Unavailable", "A downstream service is unreachable"));
   }
+
+  /**
+   * Catch-all handler for any unhandled exception, returning HTTP 500 Internal Server Error so that
+   * clients always receive a structured response.
+   */
+  @ExceptionHandler(Exception.class)
+  public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex, HttpServletRequest request) {
+    log.error("Unhandled exception at [{} {}]", request.getMethod(), request.getRequestURI(), ex);
+    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .body(new ErrorResponse(500, "Internal Server Error", "An unexpected error occurred"));
+  }
 }

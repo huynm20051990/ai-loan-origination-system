@@ -65,6 +65,11 @@ class PropertyStoreImpl implements PropertyStore {
     return jpaRepository.deletePropertyById(propertyId) > 0;
   }
 
+  @Override
+  public List<Property> findAllByIds(List<UUID> ids) {
+    return jpaRepository.findAllById(ids).stream().map(this::toProperty).toList();
+  }
+
   private Property toProperty(PropertyEntity e) {
     return new Property(
         e.getId(),

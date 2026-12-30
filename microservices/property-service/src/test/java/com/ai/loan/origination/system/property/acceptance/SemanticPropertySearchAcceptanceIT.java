@@ -9,8 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.assertj.core.api.InstanceOfAssertFactories;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -37,6 +37,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 class SemanticPropertySearchAcceptanceIT extends PostgresAcceptanceTest {
 
   @Autowired private MockMvcTester mvc;
+  @Autowired private AtomicBoolean failOnNextIndex;
 
   // ---------------------------------------------------------------------------
   // Rule: Must index the property in the vector store when a seller adds a new property
@@ -77,12 +78,43 @@ class SemanticPropertySearchAcceptanceIT extends PostgresAcceptanceTest {
             + " — the entire operation fails, the property is not saved in the main database,"
             + " and an error is returned to the seller")
     void embeddingServiceDownRollsBackEntireOperation() {
-      // This counter-example requires a VectorPropertyStore port that can be overridden
-      // with a failing stub so the transaction rolls back and the property is not persisted.
-      // Drive this scenario during the TDD cycle once the port is defined.
-      Assertions.fail(
-          "Counter-example not yet driveable: VectorPropertyStore port must be defined"
-              + " before the failing-embedding-service scenario can be wired.");
+      failOnNextIndex.set(true);
+
+      MvcTestResult result =
+          mvc.post()
+              .uri("/api/v1/properties")
+              .contentType(MediaType.APPLICATION_JSON)
+              .content(
+                  """
+                  {
+                    "sellerId": "seller-rollback-001",
+                    "address": {
+                      "street": "1 Rollback Lane",
+                      "city": "Denver",
+                      "state": "CO",
+                      "zip": "80201",
+                      "country": "US"
+                    },
+                    "propertyType": "SINGLE_FAMILY",
+                    "usage": "PRIMARY_RESIDENCE",
+                    "yearBuilt": 2000,
+                    "askingPrice": "350000.00",
+                    "ownershipStatus": "FREE_AND_CLEAR",
+                    "bedrooms": 3,
+                    "bathrooms": 2,
+                    "squareFootage": "1600.00",
+                    "description": "Test property for rollback scenario."
+                  }
+                  """)
+              .exchange();
+
+      assertThat(result).hasStatus(500);
+
+      // The property must NOT be in the database — the transaction must have rolled back
+      MvcTestResult listResult =
+          mvc.get().uri("/api/v1/sellers/seller-rollback-001/properties").exchange();
+      assertThat(listResult).hasStatusOk();
+      assertThat(listResult).bodyJson().extractingPath("$").asArray().isEmpty();
     }
   }
 
@@ -697,12 +729,21 @@ class SemanticPropertySearchAcceptanceIT extends PostgresAcceptanceTest {
 
     @Bean
     @Primary
-    VectorStore vectorStore() {
+    AtomicBoolean failOnNextIndex() {
+      return new AtomicBoolean(false);
+    }
+
+    @Bean
+    @Primary
+    VectorStore vectorStore(AtomicBoolean failOnNextIndex) {
       return new VectorStore() {
         private final ConcurrentHashMap<String, Document> index = new ConcurrentHashMap<>();
 
         @Override
         public void add(List<Document> documents) {
+          if (failOnNextIndex.getAndSet(false)) {
+            throw new RuntimeException("Embedding service unavailable");
+          }
           documents.forEach(d -> index.put(d.getId(), d));
         }
 

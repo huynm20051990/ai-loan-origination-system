@@ -48,6 +48,7 @@ public class PropertyService {
   }
 
   /** Validates and persists a new property listing, returning the saved domain object. */
+  @Transactional
   public Property add(
       String sellerId,
       Address address,
