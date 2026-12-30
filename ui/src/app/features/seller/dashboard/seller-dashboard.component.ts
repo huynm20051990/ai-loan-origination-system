@@ -37,7 +37,7 @@ import {
 
     <!-- Summary stats -->
     @if (!loading) {
-      <div class="grid grid-cols-2 gap-4 mb-8" style="max-width: 480px;">
+      <div class="stats-grid grid gap-4 mb-8" style="max-width: 480px;">
         <div class="rounded-xl px-5 py-4 flex flex-col justify-between"
              style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06); min-height: 100px;">
           <div>
@@ -71,10 +71,10 @@ import {
         icon="home"
       />
     } @else {
-      <!-- Styled table -->
+      <!-- Styled table — horizontally scrollable on mobile -->
       <div class="rounded-2xl overflow-hidden"
-           style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
-        <table mat-table [dataSource]="properties" class="w-full property-table">
+           style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow-x: auto;">
+        <table mat-table [dataSource]="properties" class="w-full property-table" style="min-width: 640px;">
           <ng-container matColumnDef="address">
             <th mat-header-cell *matHeaderCellDef>Address</th>
             <td mat-cell *matCellDef="let row">
@@ -191,6 +191,10 @@ import {
         transition: background-color 0.1s;
       }
       .tbl-icon-btn:hover { background-color: rgba(0,0,0,0.05); }
+
+      /* Responsive stats grid */
+      .stats-grid { grid-template-columns: 1fr; }
+      @media (min-width: 400px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
     </style>
   `,
 })
