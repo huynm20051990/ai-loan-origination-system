@@ -10,7 +10,7 @@ import { AuthService } from '../../../core/auth/auth.service';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, MatIconModule],
   template: `
-    <div style="max-width: 680px;">
+    <div style="max-width: 680px; width: 100%;">
       <!-- Page header -->
       <div class="mb-8">
         <p class="text-xs font-semibold uppercase tracking-widest mb-1" style="color: #9CA3AF;">Banker Portal</p>
@@ -19,7 +19,7 @@ import { AuthService } from '../../../core/auth/auth.service';
       </div>
 
       <!-- Stats row -->
-      <div class="grid grid-cols-3 gap-4 mb-8">
+      <div class="banker-stats grid gap-4 mb-8">
         <div class="rounded-xl px-5 py-4"
              style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
           <div class="flex items-center gap-2 mb-2">
@@ -118,6 +118,8 @@ import { AuthService } from '../../../core/auth/auth.service';
         background: white !important;
         box-shadow: 0 0 0 3px rgba(124,58,237,0.1);
       }
+      .banker-stats { grid-template-columns: 1fr; }
+      @media (min-width: 400px) { .banker-stats { grid-template-columns: repeat(3, 1fr); } }
     </style>
   `,
 })

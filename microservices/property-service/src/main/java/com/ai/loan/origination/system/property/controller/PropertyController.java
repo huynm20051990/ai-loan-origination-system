@@ -4,6 +4,8 @@ import com.ai.loan.origination.system.api.core.property.dto.AddPropertyRequest;
 import com.ai.loan.origination.system.api.core.property.dto.AddressDto;
 import com.ai.loan.origination.system.api.core.property.dto.PageResponse;
 import com.ai.loan.origination.system.api.core.property.dto.PropertyResponse;
+import com.ai.loan.origination.system.api.core.property.dto.SemanticSearchRequest;
+import com.ai.loan.origination.system.api.core.property.dto.SemanticSearchResultResponse;
 import com.ai.loan.origination.system.api.core.property.dto.UpdatePropertyRequest;
 import com.ai.loan.origination.system.api.core.property.v1.PropertyAPI;
 import com.ai.loan.origination.system.property.model.Address;
@@ -85,6 +87,36 @@ public class PropertyController implements PropertyAPI {
   @Override
   public void deleteProperty(UUID propertyId) {
     service.delete(propertyId);
+  }
+
+  @Override
+  public List<SemanticSearchResultResponse> searchProperties(SemanticSearchRequest request) {
+    return service.search(request.query(), request.effectiveLimit()).stream()
+        .map(
+            result -> {
+              Property p = result.property();
+              return new SemanticSearchResultResponse(
+                  p.propertyId(),
+                  p.sellerId(),
+                  new AddressDto(
+                      p.address().street(),
+                      p.address().city(),
+                      p.address().state(),
+                      p.address().zip(),
+                      p.address().country()),
+                  p.propertyType(),
+                  p.usage(),
+                  p.ownershipStatus(),
+                  p.yearBuilt(),
+                  p.askingPrice(),
+                  p.bedrooms(),
+                  p.bathrooms(),
+                  p.squareFootage(),
+                  p.description(),
+                  p.createdAt(),
+                  result.relevanceScore());
+            })
+        .toList();
   }
 
   private Address toAddress(AddressDto dto) {

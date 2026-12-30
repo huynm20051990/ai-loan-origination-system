@@ -4,6 +4,14 @@ spring:
     # so the permissive test chain replaces it rather than creating a second chain
     # (Spring Security 7 throws UnreachableFilterChainException on two overlapping chains).
     allow-bean-definition-overriding: true
+  ai:
+    google:
+      genai:
+        # Set to "false" so @ConditionalOnProperty("spring.ai.google.genai.api-key") evaluates
+        # to false, preventing SearchConstraintConfig from wiring GeminiSearchConstraintExtractor
+        # (which requires a ChatModel that is excluded from the test context). The NoOp fallback
+        # extractor is used instead.
+        api-key: "false"
   security:
     oauth2:
       resourceserver:

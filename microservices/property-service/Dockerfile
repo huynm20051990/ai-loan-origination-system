@@ -10,6 +10,7 @@ COPY --from=builder extracted/spring-boot-loader/ ./
 COPY --from=builder extracted/snapshot-dependencies/ ./
 COPY --from=builder extracted/application/ ./
 COPY config-repo/property-service.yml ./config/property-service.yml
+COPY agentic/ ./agentic/
 
 EXPOSE 7004
 

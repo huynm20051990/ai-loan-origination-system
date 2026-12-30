@@ -26,10 +26,10 @@ function maxYearValidator(control: AbstractControl): ValidationErrors | null {
   imports: [CommonModule, ReactiveFormsModule, MatIconModule, MatSnackBarModule, MatDialogModule],
   template: `
     <!-- Page header card -->
-    <div class="rounded-2xl mb-6 px-6 py-5 flex items-center justify-between"
+    <div class="rounded-2xl mb-6 px-4 py-4 flex flex-wrap items-start justify-between gap-3"
          style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 4px rgba(0,0,0,0.05);">
       <!-- Left: breadcrumb + title + subtitle -->
-      <div>
+      <div style="min-width: 0; flex: 1;">
         <nav class="flex items-center gap-1 mb-2">
           <button type="button"
                   style="background: none; border: none; padding: 0; color: #9CA3AF; font-size: 12px; cursor: pointer; font-weight: 500;"
@@ -48,7 +48,7 @@ function maxYearValidator(control: AbstractControl): ValidationErrors | null {
       </div>
 
       <!-- Right: step counter + auto-save -->
-      <div class="flex flex-col items-end gap-2 flex-shrink-0 ml-8">
+      <div class="flex flex-col items-end gap-2 flex-shrink-0">
         <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold"
              style="background: #EFF6FF; color: #2563EB; white-space: nowrap;">
           <mat-icon style="font-size: 13px; width: 13px; height: 13px;">list_alt</mat-icon>

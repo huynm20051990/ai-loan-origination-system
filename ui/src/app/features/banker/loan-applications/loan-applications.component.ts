@@ -52,9 +52,10 @@ import {
           </div>
         }
 
-        <!-- Data table -->
+        <!-- Data table — horizontally scrollable on mobile -->
         @if (applications.length > 0) {
-          <table class="w-full">
+          <div style="overflow-x: auto;">
+          <table class="w-full" style="min-width: 540px;">
             <thead>
               <tr style="border-bottom: 1px solid #F3F4F6;">
                 <th class="text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest" style="color: #9CA3AF; width: 140px;">App #</th>
@@ -81,6 +82,7 @@ import {
               }
             </tbody>
           </table>
+          </div>
 
           <!-- Pagination footer -->
           <div class="flex items-center justify-between px-6 py-3"
@@ -113,6 +115,8 @@ import {
 
     <style>
       .app-row:hover { background-color: rgba(124, 58, 237, 0.03); }
+      /* Touch targets */
+      button { min-height: 40px; min-width: 40px; }
     </style>
   `,
 })

@@ -21,11 +21,15 @@ repositories {
 dependencies {
     implementation(project(":api"))
     implementation(project(":util"))
+	implementation(platform("org.springframework.ai:spring-ai-bom:2.0.4"))
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 	implementation("org.springframework.boot:spring-boot-starter-web")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
+	implementation("org.springframework.ai:spring-ai-starter-vector-store-pgvector")
+	implementation("org.springframework.ai:spring-ai-starter-model-google-genai")
+	implementation("org.springframework.ai:spring-ai-starter-model-google-genai-embedding")
 	runtimeOnly("org.postgresql:postgresql")
 	testImplementation("org.springframework.boot:spring-boot-starter-test")
 	testImplementation("org.springframework.security:spring-security-test")
@@ -40,6 +44,7 @@ dependencies {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+	workingDir = rootProject.projectDir
 }
 
 tasks.named<Jar>("jar") { enabled = false }

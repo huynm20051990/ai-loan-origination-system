@@ -80,7 +80,7 @@ import {
           </mat-card-header>
           <mat-divider />
           <mat-card-content class="p-6">
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Borrower ID</label>
                 <p class="font-mono text-sm mt-1">{{ application.borrowerId }}</p>

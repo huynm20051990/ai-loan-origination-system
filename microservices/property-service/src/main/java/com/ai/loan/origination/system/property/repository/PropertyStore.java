@@ -22,4 +22,7 @@ public interface PropertyStore {
 
   /** Deletes the property with the given ID. Returns {@code true} if a row was removed. */
   boolean deleteById(UUID propertyId);
+
+  /** Returns all properties whose IDs are in the given list, in unspecified order. */
+  List<Property> findAllByIds(List<UUID> ids);
 }

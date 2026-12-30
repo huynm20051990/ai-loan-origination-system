@@ -53,6 +53,23 @@ export interface PropertyResponse {
   createdAt: string;
 }
 
+export interface SemanticSearchResultResponse {
+  propertyId: string;
+  sellerId: string;
+  address: AddressDto;
+  propertyType: PropertyType;
+  usage: PropertyUsage;
+  ownershipStatus: OwnershipStatus;
+  yearBuilt: number;
+  askingPrice: number;
+  bedrooms: number;
+  bathrooms: number;
+  squareFootage: number;
+  description: string;
+  createdAt: string;
+  relevanceScore: number;
+}
+
 export interface PropertySearchResult {
   property: PropertyResponse;
   relevanceScore: number;

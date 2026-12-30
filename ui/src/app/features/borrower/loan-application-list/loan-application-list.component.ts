@@ -70,10 +70,10 @@ interface ProgressStep {
               <div style="height: 5px;" [style.background]="statusColor(app.status.value)"></div>
 
               <!-- Card body -->
-              <div style="padding: 22px 28px; display: flex; flex-direction: column; gap: 20px;">
+              <div class="card-body" style="display: flex; flex-direction: column; gap: 20px;">
 
                 <!-- ── Header: left identity + right progress ── -->
-                <div style="display: flex; align-items: flex-start; gap: 24px;">
+                <div class="card-header-row" style="display: flex; align-items: flex-start; gap: 16px;">
                   <!-- Left: icon + app number + date + badge -->
                   <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
                     <div style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;"
@@ -128,7 +128,7 @@ interface ProgressStep {
                 <!-- ── Applicant info: 3-column grid ── -->
                 <div>
                   <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9CA3AF; margin: 0 0 12px;">Applicant Information</p>
-                  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 24px;">
+                  <div class="info-grid" style="display: grid; gap: 14px 24px;">
                     <div>
                       <p style="font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #9CA3AF; margin: 0 0 3px;">Full Name</p>
                       <p style="font-size: 13px; font-weight: 600; color: #111827; margin: 0;">{{ app.fullName }}</p>
@@ -157,7 +157,7 @@ interface ProgressStep {
                 <!-- ── Loan details: 3-column grid ── -->
                 <div>
                   <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9CA3AF; margin: 0 0 12px;">Loan Details</p>
-                  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 24px;">
+                  <div class="info-grid" style="display: grid; gap: 14px 24px;">
                     <div>
                       <p style="font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #9CA3AF; margin: 0 0 3px;">Loan Amount</p>
                       <p style="font-size: 13px; font-weight: 700; color: #059669; margin: 0;">{{ app.loanAmount | currencyFormat }}</p>
@@ -186,7 +186,7 @@ interface ProgressStep {
                   @let assessment = assessmentMap.get(app.id)!;
                   <div style="border-radius: 12px; padding: 16px 20px; background: #F0FDF4; border: 1px solid #BBF7D0;">
                     <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #15803D; margin: 0 0 12px;">Assessment Results</p>
-                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+                    <div class="assessment-grid" style="display: grid; gap: 12px;">
                       <div>
                         <p style="font-size: 10px; color: #15803D; margin: 0 0 2px;">Status</p>
                         <p style="font-size: 13px; font-weight: 700; color: #15803D; margin: 0;">{{ assessment.status }}</p>
@@ -224,8 +224,8 @@ interface ProgressStep {
               </div>
 
               <!-- Card footer -->
-              <div style="padding: 12px 28px; border-top: 1px solid #F3F4F6; background: #FAFAFA;
-                          display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+              <div class="card-footer" style="border-top: 1px solid #F3F4F6; background: #FAFAFA;
+                          display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
                 <div>
                   @if (pollingIds.has(app.id)) {
                     <div style="display: flex; align-items: center; gap: 6px; color: #2563EB;">
@@ -379,6 +379,27 @@ interface ProgressStep {
         </div>
       </div>
     }
+
+    <style>
+      /* ── Card body & footer padding ── */
+      .card-body   { padding: 16px; }
+      .card-footer { padding: 10px 16px; }
+      @media (min-width: 640px) {
+        .card-body   { padding: 22px 28px; }
+        .card-footer { padding: 12px 28px; }
+      }
+
+      /* ── Header row: stack on very small screens ── */
+      .card-header-row { flex-wrap: wrap; }
+
+      /* ── Info grids ── */
+      .info-grid { grid-template-columns: 1fr 1fr; }
+      @media (min-width: 640px) { .info-grid { grid-template-columns: repeat(3, 1fr); } }
+
+      /* ── Assessment grid ── */
+      .assessment-grid { grid-template-columns: repeat(2, 1fr); }
+      @media (min-width: 640px) { .assessment-grid { grid-template-columns: repeat(4, 1fr); } }
+    </style>
   `,
 })
 export class LoanApplicationListComponent implements OnInit, OnDestroy {

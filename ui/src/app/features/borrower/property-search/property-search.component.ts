@@ -51,8 +51,8 @@ interface DisplayProperty {
       <div style="height: 4px; background: linear-gradient(90deg, #2563EB 0%, #60A5FA 100%);"></div>
       <div class="px-6 py-5">
         <form [formGroup]="searchForm" (ngSubmit)="search()">
-          <div class="flex gap-3 items-stretch">
-            <div class="flex-1 relative">
+          <div class="search-row" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch;">
+            <div class="search-input-wrap flex-1 relative" style="min-width: 0;">
               <mat-icon style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
                                font-size: 18px; width: 18px; height: 18px; color: #9CA3AF; pointer-events: none;">search</mat-icon>
               <input formControlName="query" (keydown.enter)="search()" class="search-input"
@@ -68,33 +68,35 @@ interface DisplayProperty {
                 </button>
               }
             </div>
-            <div class="relative" style="flex-shrink: 0;">
-              <select formControlName="size"
-                      style="padding: 11px 32px 11px 12px; border-radius: 10px; border: 1px solid #D1D5DB;
-                             background: #FAFAFA; font-size: 13px; color: #374151; outline: none;
-                             cursor: pointer; appearance: none; font-family: inherit; height: 100%;">
-                <option [value]="5">5 / page</option>
-                <option [value]="10">10 / page</option>
-                <option [value]="25">25 / page</option>
-                <option [value]="50">50 / page</option>
-              </select>
-              <mat-icon style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-                               font-size: 16px; width: 16px; height: 16px; color: #9CA3AF; pointer-events: none;">expand_more</mat-icon>
+            <div class="search-controls" style="display: flex; gap: 8px; flex-shrink: 0;">
+              <div class="relative">
+                <select formControlName="size"
+                        style="padding: 11px 32px 11px 12px; border-radius: 10px; border: 1px solid #D1D5DB;
+                               background: #FAFAFA; font-size: 13px; color: #374151; outline: none;
+                               cursor: pointer; appearance: none; font-family: inherit; height: 100%;">
+                  <option [value]="5">5 / page</option>
+                  <option [value]="10">10 / page</option>
+                  <option [value]="25">25 / page</option>
+                  <option [value]="50">50 / page</option>
+                </select>
+                <mat-icon style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+                                 font-size: 16px; width: 16px; height: 16px; color: #9CA3AF; pointer-events: none;">expand_more</mat-icon>
+              </div>
+              <button type="submit" [disabled]="!searchForm.value.query || loading()"
+                      style="display: flex; align-items: center; gap: 6px; padding: 11px 20px; border-radius: 10px;
+                             background-color: #2563EB; color: white; border: none; font-size: 14px; font-weight: 600;
+                             cursor: pointer; white-space: nowrap; font-family: inherit;
+                             box-shadow: 0 2px 8px rgba(37,99,235,0.25); transition: opacity 0.15s;"
+                      [style.opacity]="!searchForm.value.query || loading() ? '0.55' : '1'">
+                @if (loading() && isSearchMode()) {
+                  <mat-icon style="font-size: 16px; width: 16px; height: 16px; animation: spin 0.8s linear infinite;">refresh</mat-icon>
+                  Searching…
+                } @else {
+                  <mat-icon style="font-size: 16px; width: 16px; height: 16px;">search</mat-icon>
+                  Search
+                }
+              </button>
             </div>
-            <button type="submit" [disabled]="!searchForm.value.query || loading()"
-                    style="display: flex; align-items: center; gap: 6px; padding: 11px 20px; border-radius: 10px;
-                           background-color: #2563EB; color: white; border: none; font-size: 14px; font-weight: 600;
-                           cursor: pointer; white-space: nowrap; font-family: inherit;
-                           box-shadow: 0 2px 8px rgba(37,99,235,0.25); transition: opacity 0.15s;"
-                    [style.opacity]="!searchForm.value.query || loading() ? '0.55' : '1'">
-              @if (loading() && isSearchMode()) {
-                <mat-icon style="font-size: 16px; width: 16px; height: 16px; animation: spin 0.8s linear infinite;">refresh</mat-icon>
-                Searching…
-              } @else {
-                <mat-icon style="font-size: 16px; width: 16px; height: 16px;">search</mat-icon>
-                Search
-              }
-            </button>
           </div>
           @if (!searchForm.value.query && !isSearchMode()) {
             <div class="flex flex-wrap gap-2 mt-3">
@@ -109,9 +111,9 @@ interface DisplayProperty {
       </div>
     </div>
 
-    <!-- Loading skeletons — 5-column grid -->
+    <!-- Loading skeletons — responsive grid -->
     @if (loading()) {
-      <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px;">
+      <div class="prop-grid" style="display: grid; gap: 16px;">
         @for (i of [1,2,3,4,5]; track i) {
           <div class="rounded-2xl overflow-hidden" style="background: white; border: 1px solid #E5E7EB;">
             <div style="height: 3px; background: #E5E7EB;"></div>
@@ -182,14 +184,14 @@ interface DisplayProperty {
 
       <!-- Pagination bar (browse mode only) -->
       @if (!isSearchMode() && totalPages() > 1) {
-        <div class="flex items-center justify-between px-1 mb-4">
-          <p class="text-xs" style="color: #9CA3AF;">
+        <div class="pagination-bar flex flex-wrap items-center gap-3 px-1 mb-4">
+          <p class="text-xs" style="color: #9CA3AF; white-space: nowrap;">
             Showing {{ currentPage() * pageSize() + 1 }}–{{ min((currentPage() + 1) * pageSize(), totalElements()) }} of {{ totalElements() }}
           </p>
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-1 flex-wrap">
             <button type="button" (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() === 0"
                     class="page-btn" [class.page-btn-disabled]="currentPage() === 0"
-                    style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+                    style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;
                            border-radius: 8px; border: 1px solid #E5E7EB; background: white; cursor: pointer;">
               <mat-icon style="font-size: 16px; width: 16px; height: 16px; color: #6B7280;">chevron_left</mat-icon>
             </button>
@@ -198,7 +200,7 @@ interface DisplayProperty {
                 <span style="padding: 0 4px; color: #9CA3AF; font-size: 13px;">…</span>
               } @else {
                 <button type="button" (click)="goToPage(p)"
-                        style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+                        style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;
                                border-radius: 8px; border: 1px solid; font-size: 13px; font-weight: 500;
                                cursor: pointer; font-family: inherit; transition: all 0.15s;"
                         [style.background-color]="p === currentPage() ? '#2563EB' : 'white'"
@@ -208,7 +210,7 @@ interface DisplayProperty {
             }
             <button type="button" (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() === totalPages() - 1"
                     class="page-btn" [class.page-btn-disabled]="currentPage() === totalPages() - 1"
-                    style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+                    style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;
                            border-radius: 8px; border: 1px solid #E5E7EB; background: white; cursor: pointer;">
               <mat-icon style="font-size: 16px; width: 16px; height: 16px; color: #6B7280;">chevron_right</mat-icon>
             </button>
@@ -217,14 +219,14 @@ interface DisplayProperty {
             <span class="text-xs" style="color: #9CA3AF;">Go to</span>
             <input type="number" [min]="1" [max]="totalPages()" [value]="currentPage() + 1"
                    (change)="goToPage(+$any($event.target).value - 1)"
-                   style="width: 48px; padding: 4px 6px; border-radius: 6px; border: 1px solid #D1D5DB;
+                   style="width: 52px; padding: 6px 8px; border-radius: 6px; border: 1px solid #D1D5DB;
                           font-size: 13px; text-align: center; outline: none; font-family: inherit;" />
           </div>
         </div>
       }
 
-      <!-- 5-column card grid -->
-      <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px;">
+      <!-- Responsive card grid -->
+      <div class="prop-grid" style="display: grid; gap: 16px;">
         @for (item of displayed(); track item.property.propertyId; let idx = $index) {
           <div class="prop-card rounded-2xl overflow-hidden flex flex-col"
                style="background: white; border: 1px solid #E5E7EB; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
@@ -355,12 +357,12 @@ interface DisplayProperty {
       <!-- Backdrop -->
       <div class="modal-backdrop" (click)="closeDetail()"
            style="position: fixed; inset: 0; background: rgba(15,32,68,0.55); backdrop-filter: blur(2px);
-                  z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px;">
+                  z-index: 1000; display: flex; align-items: flex-end; justify-content: center; padding: 0;">
         <!-- Panel -->
-        <div class="modal-panel" (click)="$event.stopPropagation()"
-             style="background: white; border-radius: 20px; width: 100%; max-width: 680px;
-                    max-height: 90vh; overflow: hidden; display: flex; flex-direction: column;
-                    box-shadow: 0 24px 64px rgba(0,0,0,0.18);">
+        <div class="modal-panel detail-panel" (click)="$event.stopPropagation()"
+             style="background: white; width: 100%; max-width: 680px;
+                    max-height: 92vh; overflow: hidden; display: flex; flex-direction: column;
+                    box-shadow: 0 -4px 32px rgba(0,0,0,0.18);">
 
           <!-- Modal header -->
           <div style="height: 4px;" [style.background]="typeColor(detailItem()!.property.propertyType)"></div>
@@ -509,11 +511,11 @@ interface DisplayProperty {
     @if (applyPropertyId()) {
       <div class="modal-backdrop" (click)="closeApplyModal()"
            style="position: fixed; inset: 0; background: rgba(15,32,68,0.55); backdrop-filter: blur(2px);
-                  z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px;">
-        <div class="modal-panel" (click)="$event.stopPropagation()"
-             style="background: white; border-radius: 20px; width: 100%; max-width: 560px;
+                  z-index: 1000; display: flex; align-items: flex-end; justify-content: center; padding: 0;">
+        <div class="modal-panel apply-panel" (click)="$event.stopPropagation()"
+             style="background: white; width: 100%; max-width: 560px;
                     max-height: 92vh; overflow: hidden; display: flex; flex-direction: column;
-                    box-shadow: 0 24px 64px rgba(0,0,0,0.18);">
+                    box-shadow: 0 -4px 32px rgba(0,0,0,0.18);">
 
           <!-- Header -->
           <div style="height: 4px; background: linear-gradient(90deg, #2563EB 0%, #60A5FA 100%);"></div>
@@ -562,7 +564,7 @@ interface DisplayProperty {
               <!-- Section: Loan Details -->
               <p style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9CA3AF; margin: 0 0 10px;">Loan Details</p>
 
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px;">
+              <div class="form-grid" style="display: grid; gap: 14px; margin-bottom: 20px;">
                 <div>
                   <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 5px;">Loan Amount ($) <span style="color: #EF4444;">*</span></label>
                   <input type="text" formControlName="loanAmount" placeholder="e.g. 360000.00" class="apply-input"
@@ -584,7 +586,7 @@ interface DisplayProperty {
               <!-- Section: Personal Information -->
               <p style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9CA3AF; margin: 0 0 10px;">Personal Information</p>
 
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+              <div class="form-grid" style="display: grid; gap: 14px; margin-bottom: 14px;">
                 <div>
                   <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 5px;">Full Name <span style="color: #EF4444;">*</span></label>
                   <input type="text" formControlName="fullName" placeholder="e.g. John Smith" class="apply-input"
@@ -669,20 +671,60 @@ interface DisplayProperty {
     }
 
     <style>
+      /* ── Search bar ── */
       .search-input:focus { border-color: #2563EB !important; background: white !important; box-shadow: 0 0 0 3px rgba(37,99,235,0.1) !important; }
       .search-input::placeholder { color: #9CA3AF; }
+
+      /* ── Hint chips ── */
       .hint-chip:hover { background: #DBEAFE !important; }
+
+      /* ── Property cards ── */
       .prop-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.1) !important; border-color: #CBD5E1 !important; transform: translateY(-2px); }
       .prop-card:hover .card-header { filter: brightness(0.97); }
+
+      /* ── Pagination ── */
       .page-btn:hover:not(:disabled) { background: #F9FAFB !important; }
       .page-btn-disabled { opacity: 0.4; cursor: not-allowed !important; }
-      .modal-backdrop { animation: fadeIn 0.15s ease; }
-      .modal-panel { animation: slideUp 0.2s ease; }
-      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-      @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-      @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+      /* ── Modals ── */
+      .modal-backdrop { animation: fadeIn 0.18s ease; }
+      .modal-panel { animation: slideUp 0.22s ease; }
+
+      /* ── Forms ── */
       .apply-input:focus { border-color: #2563EB !important; box-shadow: 0 0 0 3px rgba(37,99,235,0.12) !important; }
       .apply-input::placeholder { color: #9CA3AF; }
+
+      /* ── Keyframes ── */
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+      /* ── Responsive property grid ── */
+      .prop-grid { grid-template-columns: repeat(2, 1fr); }
+      @media (min-width: 640px)  { .prop-grid { grid-template-columns: repeat(3, 1fr); } }
+      @media (min-width: 1024px) { .prop-grid { grid-template-columns: repeat(4, 1fr); } }
+      @media (min-width: 1280px) { .prop-grid { grid-template-columns: repeat(5, 1fr); } }
+
+      /* ── Responsive apply form grid ── */
+      .form-grid { grid-template-columns: 1fr; }
+      @media (min-width: 480px) { .form-grid { grid-template-columns: 1fr 1fr; } }
+
+      /* ── Modals: rounded on desktop, full-width sheet on mobile ── */
+      @media (min-width: 640px) {
+        .modal-backdrop { align-items: center !important; padding: 24px !important; }
+        .detail-panel { border-radius: 20px !important; }
+        .apply-panel  { border-radius: 20px !important; }
+      }
+      @media (max-width: 639px) {
+        .detail-panel { border-radius: 20px 20px 0 0 !important; }
+        .apply-panel  { border-radius: 20px 20px 0 0 !important; }
+      }
+
+      /* ── Search controls: full-width on very small screens ── */
+      @media (max-width: 479px) {
+        .search-row { flex-direction: column; }
+        .search-controls { width: 100%; justify-content: flex-end; }
+      }
     </style>
   `,
 })
@@ -739,10 +781,11 @@ export class PropertySearchComponent implements OnInit {
   });
 
   readonly exampleQueries = [
-    '3-bed family home under $500k',
-    'Condo near downtown',
-    'Investment property with 2+ units',
-    'Single family, free and clear',
+    'House with more than 2 bedrooms over $500k in Austin',
+    'Affordable condo under $600k in Miami',
+    'Multi-family investment with rental income',
+    'Mountain home near ski resort with fireplace',
+    'Urban condo for young professionals in Seattle',
   ];
 
   searchForm = this.fb.group({ query: [''], size: [10] });

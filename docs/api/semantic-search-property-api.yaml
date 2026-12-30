@@ -1,0 +1,318 @@
+openapi: 3.0.3
+info:
+  title: AI Loan Origination — Semantic Property Search API
+  description: |
+    Allows a borrower to search for real estate properties using a natural
+    language description. The system sends the query to an LLM with a search
+    tool that extracts a semantic vibe and a structured filter, then executes a
+    vector similarity search. If the LLM call fails, the system falls back to
+    pure semantic search with no filter. All write operations (add, update,
+    delete) automatically keep the vector index in sync.
+  version: 1.0.0
+
+servers:
+  - url: /api/v1
+
+tags:
+  - name: Properties
+    description: Real estate property management
+
+paths:
+  /properties/search:
+    post:
+      tags: [Properties]
+      summary: Semantic property search
+      description: |
+        Accepts a natural language query from an authenticated BORROWER and
+        returns at most `limit` properties ranked by descending relevance score.
+
+        The system sends the query to an LLM with a search tool. The LLM
+        extracts a semantic vibe component and a structured filter (city,
+        property type, bathrooms, etc.) and calls the tool to execute a vector
+        similarity search. If the LLM call fails or times out, the system falls
+        back to a direct vector similarity search with no filter.
+
+        Returns an empty array — not an error — when no properties match.
+      operationId: searchProperties
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SemanticSearchRequest'
+            examples:
+              with_constraints:
+                summary: Query with extractable structured constraints
+                value:
+                  query: "condo in Denver with at least 2 bathrooms"
+                  limit: 5
+              pure_semantic:
+                summary: Query with no extractable structured constraints
+                value:
+                  query: "something cozy near good schools"
+              default_limit:
+                summary: Query using the default result limit
+                value:
+                  query: "3-bedroom single family home in Austin under $500,000"
+      responses:
+        "200":
+          description: |
+            Ranked list of matching properties (may be empty).
+            Results are ordered by descending relevance score.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SemanticSearchResultResponse'
+              examples:
+                two_results:
+                  summary: Two properties returned, ranked by relevance
+                  value:
+                    - propertyId: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+                      address:
+                        street: "101 Lone Star Drive"
+                        city: "Austin"
+                        state: "TX"
+                        zip: "78701"
+                        country: "US"
+                      propertyType: "SINGLE_FAMILY"
+                      usage: "PRIMARY_RESIDENCE"
+                      askingPrice: "480000.00"
+                      bedrooms: 3
+                      bathrooms: 2
+                      relevanceScore: 0.92
+                    - propertyId: "a1b2c3d4-0000-0000-0000-000000000042"
+                      address:
+                        street: "88 Cedar Lane"
+                        city: "Austin"
+                        state: "TX"
+                        zip: "78702"
+                        country: "US"
+                      propertyType: "SINGLE_FAMILY"
+                      usage: "PRIMARY_RESIDENCE"
+                      askingPrice: "495000.00"
+                      bedrooms: 3
+                      bathrooms: 2
+                      relevanceScore: 0.78
+                empty_results:
+                  summary: No properties matched the query
+                  value: []
+        "400":
+          description: |
+            Validation failure. Possible causes:
+            - `query` is blank or missing
+            - `limit` is outside the range 1–50
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                blank_query:
+                  summary: Query is blank
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "query"
+                        message: "must not be blank"
+                limit_too_low:
+                  summary: Limit is 0 (below minimum)
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "limit"
+                        message: "must be greater than or equal to 1"
+                limit_too_high:
+                  summary: Limit is 51 (above maximum)
+                  value:
+                    status: 400
+                    error: "Bad Request"
+                    violations:
+                      - field: "limit"
+                        message: "must be less than or equal to 50"
+        "401":
+          description: No valid JWT was supplied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missing_token:
+                  summary: Request arrived without a JWT
+                  value:
+                    status: 401
+                    error: "Unauthorized"
+                    message: "Unauthorized"
+        "403":
+          description: Authenticated user does not have the BORROWER role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                seller_forbidden:
+                  summary: SELLER role attempting to search
+                  value:
+                    status: 403
+                    error: "Forbidden"
+                    message: "Forbidden"
+                banker_forbidden:
+                  summary: BANKER role attempting to search
+                  value:
+                    status: 403
+                    error: "Forbidden"
+                    message: "Forbidden"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    SemanticSearchRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 1
+          description: |
+            Natural language description of the property the borrower is
+            looking for. Must be non-blank. The system automatically extracts
+            structured constraints (city, property type, bathrooms, price, etc.)
+            and combines them with semantic similarity ranking.
+          example: "3-bedroom single family home in Austin under $500,000"
+        limit:
+          type: integer
+          description: |
+            Maximum number of results to return. Must be between 1 and 50
+            inclusive. Defaults to 10 when omitted.
+          minimum: 1
+          maximum: 50
+          default: 10
+          example: 10
+
+    SemanticSearchResultResponse:
+      type: object
+      required:
+        - propertyId
+        - address
+        - propertyType
+        - usage
+        - askingPrice
+        - bedrooms
+        - bathrooms
+        - relevanceScore
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+          description: Unique identifier of the property.
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        address:
+          $ref: '#/components/schemas/Address'
+        propertyType:
+          $ref: '#/components/schemas/PropertyType'
+        usage:
+          $ref: '#/components/schemas/PropertyUsage'
+        askingPrice:
+          type: string
+          format: decimal
+          description: Asking price in USD. String-encoded to preserve BigDecimal precision.
+          example: "480000.00"
+        bedrooms:
+          type: integer
+          example: 3
+        bathrooms:
+          type: integer
+          example: 2
+        relevanceScore:
+          type: number
+          format: float
+          description: |
+            Semantic closeness of the property to the query, expressed as a
+            value between 0.0 (no match) and 1.0 (perfect match). Results are
+            ordered by descending score.
+          minimum: 0.0
+          maximum: 1.0
+          example: 0.92
+
+    Address:
+      type: object
+      required: [street, city, state, zip, country]
+      properties:
+        street:
+          type: string
+          example: "101 Lone Star Drive"
+        city:
+          type: string
+          example: "Austin"
+        state:
+          type: string
+          example: "TX"
+        zip:
+          type: string
+          example: "78701"
+        country:
+          type: string
+          example: "US"
+
+    PropertyType:
+      type: string
+      enum:
+        - SINGLE_FAMILY
+        - CONDO
+        - MULTI_FAMILY
+        - COMMERCIAL
+      example: "SINGLE_FAMILY"
+
+    PropertyUsage:
+      type: string
+      enum:
+        - PRIMARY_RESIDENCE
+        - INVESTMENT
+      example: "PRIMARY_RESIDENCE"
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldViolation'
+
+    FieldViolation:
+      type: object
+      properties:
+        field:
+          type: string
+          example: "query"
+        message:
+          type: string
+          example: "must not be blank"
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 401
+        error:
+          type: string
+          example: "Unauthorized"
+        message:
+          type: string
+          example: "Unauthorized"

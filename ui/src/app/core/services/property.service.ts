@@ -1,13 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, BehaviorSubject, catchError, of } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { map, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import {
   AddPropertyRequest,
   UpdatePropertyRequest,
   PropertyResponse,
   PropertySearchResult,
+  SemanticSearchResultResponse,
   PagedResponse,
 } from '../models/property.models';
 
@@ -52,19 +53,35 @@ export class PropertyService {
   }
 
   searchProperties(query: string, limit: number): Observable<PropertySearchResult[]> {
-    const params = new URLSearchParams({ query, limit: limit.toString() });
     return this.http
-      .get<PropertySearchResult[]>(`${this.baseUrl}/search?${params.toString()}`)
+      .post<SemanticSearchResultResponse[]>(`${this.baseUrl}/search`, { query, limit })
       .pipe(
+        map((results) =>
+          results.map((r) => ({
+            property: {
+              propertyId: r.propertyId,
+              sellerId: r.sellerId,
+              address: r.address,
+              propertyType: r.propertyType,
+              usage: r.usage,
+              ownershipStatus: r.ownershipStatus,
+              yearBuilt: r.yearBuilt,
+              askingPrice: r.askingPrice,
+              bedrooms: r.bedrooms,
+              bathrooms: r.bathrooms,
+              squareFootage: r.squareFootage,
+              description: r.description,
+              createdAt: r.createdAt,
+            } as PropertyResponse,
+            relevanceScore: r.relevanceScore,
+          }))
+        ),
+        tap(() => this.searchUnavailable$.next(false)),
         catchError((error) => {
           if (error.status === 404 || error.status === 501) {
             this.searchUnavailable$.next(true);
-            return of([]);
           }
           return of([]);
-        }),
-        tap(() => {
-          this.searchUnavailable$.next(false);
         })
       );
   }

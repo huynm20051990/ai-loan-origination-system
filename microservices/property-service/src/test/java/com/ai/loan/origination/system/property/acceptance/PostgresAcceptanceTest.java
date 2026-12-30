@@ -18,7 +18,15 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * annotations, but does NOT traverse their superclass hierarchy. {@link SecurityAcceptanceIT} does
  * NOT extend this class — it is standalone and exercises real JWT validation.
  */
-@SpringBootTest
+@SpringBootTest(
+    properties =
+        "spring.autoconfigure.exclude="
+            + "org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration,"
+            + "org.springframework.ai.model.google.genai.autoconfigure.chat.GoogleGenAiChatAutoConfiguration,"
+            + "org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration,"
+            + "org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiTextEmbeddingAutoConfiguration,"
+            + "org.springframework.ai.model.google.genai.autoconfigure.image.GoogleGenAiImageAutoConfiguration,"
+            + "org.springframework.ai.model.google.genai.autoconfigure.image.GoogleGenAiImageConnectionAutoConfiguration")
 @AutoConfigureMockMvc
 abstract class PostgresAcceptanceTest {
 
