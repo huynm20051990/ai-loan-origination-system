@@ -26,17 +26,17 @@ Engineered end-to-end with a spec-driven, TDD workflow and a custom Claude Code-
 | Secrets | gitleaks | `check.sh` |
 | CI | GitHub Actions | `.github/workflows/` |
 
-## Tech Stack
+## Technologies
 
 | Concern | Technology |
 |---------|-----------|
-| Language | Java 21 (records, sealed interfaces, pattern matching) |
+| Language | Java 21 |
 | Framework | Spring Boot 4.1.0 (Spring Framework 7) |
-| AI | Google Gemini (semantic search, constraint extraction) |
+| AI | Google Gemini |
 | Database | PostgreSQL 16 + pgvector |
-| Testing | JUnit 6.1.0 (Jupiter) + AssertJ, Mockito, Testcontainers, JaCoCo, ArchUnit |
+| Testing | JUnit 6.1.0 + AssertJ, Mockito, Testcontainers, JaCoCo, ArchUnit |
 | API Docs | OpenAPI 3.0 / Swagger UI |
-| Container | Docker (multi-stage, layered JAR) |
+| Container | Docker |
 | Cloud | AWS EC2 |
 | IaC | Terraform |
 | Build | Gradle with Kotlin DSL |
