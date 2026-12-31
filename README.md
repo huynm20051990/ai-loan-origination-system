@@ -1,42 +1,30 @@
-# AI Loan Origination System
+# AI Loan Origination System — [aihomefund.com](https://aihomefund.com/)
 
-A multi-module Spring Boot microservices project for managing the mortgage/loan origination lifecycle. Built with Java 21, Spec-Driven Development (SDD), and a Claude-powered `.claude/` toolchain that enforces test-first workflows and architecture boundaries.
+Bringing AI to the mortgage process — from intelligent property search to automated loan assessment — built on Java 21 and Spring Boot microservices with role-based workflows for bankers, sellers, and buyers.
 
-## Documentation
+Engineered end-to-end with a spec-driven, TDD workflow and a custom Claude Code-powered harness, demonstrating not just what to ship, but how to ship it with discipline and quality.
 
-- **User Stories**
-  - [Add Property](docs/user-stories/add-property.md) — User story for adding a property
-  - [Update Property](docs/user-stories/update-property.md) — User story for updating a property
-- **Specifications**
-  - [Add Property spec](docs/specs/add-property.md) — Business rules & acceptance criteria for property registration
-  - [Update Property spec](docs/specs/update-property.md) — Business rules & acceptance criteria for property updates
-- **API**
-  - [Add Property API](docs/api/add-property-api.yaml) — OpenAPI 3.0 spec for the property registration endpoint
-  - [Update Property API](docs/api/update-property-api.yaml) — OpenAPI 3.0 spec for the property update endpoint
-
-## Agentic AI Workflow
-
-Every feature follows these steps:
+## Engineering Workflow
 
 1. **Discovery** (`/discover`) — Propose business rules, resolve open questions, save spec to `docs/specs/`.
 2. **Acceptance Test** (`/accept`) — Write one failing `@SpringBootTest` + MockMvc test for the next rule.
 3. **TDD Inner Loop** (`/tdd`) — RED → GREEN → REFACTOR, one cycle at a time.
 4. **Review** (`/review`) — Architecture boundaries, coverage, naming.
 5. **Quality Check** (`/quality-check`) — Verify overall quality before committing.
+   - Spec compliance — rules traced to acceptance tests
+   - Architecture boundaries — layered and hexagonal rules enforced via ArchUnit
+   - Mutation analysis — PIT mutation testing to verify test suite strength
 6. **Commit** — Conventional commits on a feature branch; squash merge to `main`.
 
-## Target Checks
+## Quality Pipeline
 
 | Check | Tool | Gradle task |
 |-------|------|-------------|
 | Format | Spotless + google-java-format | `spotlessCheck` |
 | Lint | Error Prone + Checkstyle (Google checks) | `compileJava`, `checkstyleMain` |
-| Types / nulls | javac + NullAway | `compileJava` |
-| Unit tests | JUnit 5 + Mockito | `test` |
-| Coverage | JaCoCo, line coverage floor | `jacocoTestCoverageVerification` |
-| Architecture | ArchUnit | `test` |
-| Integration | @SpringBootTest + Testcontainers | `test` (acceptance tests in `src/test/java/.../acceptance/`) |
+| Tests | JUnit 6 + AssertJ, JaCoCo, ArchUnit, @SpringBootTest + Testcontainers | `test`, `jacocoTestCoverageVerification` |
 | Secrets | gitleaks | `check.sh` |
+| CI | GitHub Actions | `.github/workflows/` |
 
 ## Tech Stack
 
@@ -44,10 +32,11 @@ Every feature follows these steps:
 |---------|-----------|
 | Language | Java 21 (records, sealed interfaces, pattern matching) |
 | Framework | Spring Boot 4.1.0 (Spring Framework 7) |
-| Build | Gradle with Kotlin DSL |
+| AI | Google Gemini (semantic search, constraint extraction) |
 | Database | PostgreSQL 16 + pgvector |
-| Testing | JUnit 6.1.0 (Jupiter) + AssertJ |
+| Testing | JUnit 6.1.0 (Jupiter) + AssertJ, Mockito, Testcontainers, JaCoCo, ArchUnit |
 | API Docs | OpenAPI 3.0 / Swagger UI |
 | Container | Docker (multi-stage, layered JAR) |
-| Orchestration | Docker Compose (local) / AWS ECS Fargate (prod) |
-| IaC | Terraform (AWS: ECS, RDS, ALB, ECR) |
+| Cloud | AWS EC2 |
+| IaC | Terraform |
+| Build | Gradle with Kotlin DSL |
