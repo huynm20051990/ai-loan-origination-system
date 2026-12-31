@@ -52,6 +52,8 @@ database/
 docs/research/
 microservices/property-service/SERVICE.md
 
+/infra
+
 quality-report.md
 infra/terraform.tfvars
 infra/ec2/terraform.tfvars
